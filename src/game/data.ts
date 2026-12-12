@@ -159,6 +159,10 @@ export const SCENARIOS: readonly Scenario[] = [
       'ulkona sataa vettä',
     ],
     correctNeed: 0,
+    discussionQuestions: [
+      'Onko sinulta joskus mennyt vahingossa rikki jokin tärkeä leikki tai rakennelma? Miltä se tuntui?',
+      'Mitä sinä tekisit tai sanoisit kaverille tässä tilanteessa?',
+    ],
   },
   {
     id: 'game',
@@ -183,6 +187,10 @@ export const SCENARIOS: readonly Scenario[] = [
       'unohdin kynän kotiin',
     ],
     correctNeed: 1,
+    discussionQuestions: [
+      'Miltä tuntuu, jos jää yksin pelin tai leikin ulkopuolelle?',
+      'Miten kaikki voisivat päästä mukaan välituntipeliin?',
+    ],
   },
   {
     id: 'notebook',
@@ -207,6 +215,10 @@ export const SCENARIOS: readonly Scenario[] = [
       'tämä piirustus oli minulle tosi tärkeä',
     ],
     correctNeed: 2,
+    discussionQuestions: [
+      'Miten vahingosta voi pyytää anteeksi niin, että kaverille tulee parempi mieli?',
+      'Mikä auttaa sinua rauhoittumaan, kun jokin tärkeä asia menee pilalle?',
+    ],
   },
   {
     id: 'secret',
@@ -232,6 +244,10 @@ export const SCENARIOS: readonly Scenario[] = [
       'tänään on tiistai',
     ],
     correctNeed: 1,
+    discussionQuestions: [
+      'Miksi salaisuuden pitäminen on tärkeää ystävyydessä?',
+      'Mitä tekisit, jos kuulisit jonkun kertovan kaverisi salaisuutta eteenpäin?',
+    ],
   },
   {
     id: 'ball',
@@ -257,6 +273,10 @@ export const SCENARIOS: readonly Scenario[] = [
       'tänään syödään keittoa',
     ],
     correctNeed: 0,
+    discussionQuestions: [
+      'Mitä reiluja tapoja on jakaa yksi pallo tai lelu, kun molemmat haluavat sen?',
+      'Mitä sinä tekisit tässä tilanteessa, jotta kumpikin ehtisi leikkiä?',
+    ],
   },
   {
     id: 'trip',
@@ -281,6 +301,10 @@ export const SCENARIOS: readonly Scenario[] = [
       'kello on jo kaksi',
     ],
     correctNeed: 0,
+    discussionQuestions: [
+      'Mikä auttaa sinua silloin, kun odotettu suunnitelma peruuntuu?',
+      'Mitä mukavaa luokka voisi tehdä sateisena päivänä retken tilalla?',
+    ],
   },
   {
     id: 'board',
@@ -306,6 +330,10 @@ export const SCENARIOS: readonly Scenario[] = [
       'koulussa on tänään puuroa',
     ],
     correctNeed: 1,
+    discussionQuestions: [
+      'Millaisissa tilanteissa sinua on jännittänyt? Missä jännitys tuntuu kehossasi?',
+      'Miten kaveri tai aikuinen voi rohkaista silloin, kun esiintyminen jännittää?',
+    ],
   },
   {
     id: 'pen',
@@ -331,6 +359,10 @@ export const SCENARIOS: readonly Scenario[] = [
       'haluan työrauhan ja piirtää rauhassa',
     ],
     correctNeed: 2,
+    discussionQuestions: [
+      'Miten voit pyytää työrauhaa ystävällisesti ennen kuin hermot menevät?',
+      'Mitä voit tehdä, jos huomaat oman äänesi häiritsevän vieruskaveria?',
+    ],
   },
 ] as const;
 

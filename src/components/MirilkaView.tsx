@@ -8,6 +8,7 @@ import { EMOTIONS } from '../game/data';
 import { canAdvanceMirilka, getCharacter, getEmotion } from '../game/rules';
 import type { EmotionId, GameState } from '../game/types';
 import { speakFinnish, stopSpeech } from '../utils/speech';
+import { useFinnishSpeechAvailable } from '../utils/useFinnishSpeech';
 import { CharacterAvatar } from './CharacterAvatar';
 import {
   ArrowLeftIcon,
@@ -49,6 +50,7 @@ export const MirilkaView: React.FC<MirilkaViewProps> = ({
   const charA = getCharacter(state.charAId);
   const charB = getCharacter(state.charBId);
   const [speakingKey, setSpeakingKey] = useState<string | null>(null);
+  const canSpeakFinnish = useFinnishSpeechAvailable();
 
   const canProceed = canAdvanceMirilka(state);
 
@@ -72,6 +74,7 @@ export const MirilkaView: React.FC<MirilkaViewProps> = ({
     setSpeakingKey(key);
     const started = speakFinnish(text, {
       muted: state.muted,
+      rate: 0.9,
       onEnd: () => setSpeakingKey((curr) => (curr === key ? null : curr)),
     });
     if (!started) {
@@ -80,6 +83,7 @@ export const MirilkaView: React.FC<MirilkaViewProps> = ({
   };
 
   const renderSpeakButton = (key: string, text: string, label: string) => {
+    if (!canSpeakFinnish) return null;
     const active = speakingKey === key;
     return (
       <button
@@ -87,17 +91,18 @@ export const MirilkaView: React.FC<MirilkaViewProps> = ({
         onClick={() => handleToggleSpeech(key, text)}
         aria-label={active ? 'Pysäytä puhe' : label}
         aria-pressed={active}
-        className={`tactile-btn inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl border ${
+        className={`tactile-btn inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-sm sm:text-base font-bold whitespace-nowrap ${
           active
             ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
             : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--accent-primary)] hover:bg-[var(--accent-primary-soft)]'
         }`}
       >
         {active ? (
-          <StopIcon className="h-5 w-5" />
+          <StopIcon className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
         ) : (
-          <VolumeOnIcon className="h-5 w-5" />
+          <VolumeOnIcon className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
         )}
+        <span>{active ? 'Pysäytä' : 'Kuuntele'}</span>
       </button>
     );
   };
@@ -237,16 +242,16 @@ export const MirilkaView: React.FC<MirilkaViewProps> = ({
             type="button"
             disabled={!canProceed}
             onClick={onAdvance}
-            className={`tactile-btn inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl px-6 py-3 text-lg font-bold text-white disabled:opacity-45 disabled:pointer-events-none sm:w-2/3 ${
+            className={`tactile-btn inline-flex min-h-[58px] items-center justify-center gap-2 rounded-2xl border-b-4 px-6 py-3.5 text-lg font-bold text-white disabled:opacity-45 disabled:pointer-events-none sm:w-2/3 ${
               player === 1
-                ? 'bg-[var(--accent-primary)] shadow-[0_5px_0_var(--accent-primary-depth)] hover:bg-[var(--accent-primary-hover)]'
-                : 'bg-[var(--accent-secondary)] shadow-[0_5px_0_var(--accent-secondary-depth)] hover:bg-[var(--accent-secondary-hover)]'
+                ? 'border-[var(--accent-primary-depth)] bg-[var(--accent-primary)] hover:bg-[var(--accent-primary-hover)]'
+                : 'border-[var(--accent-secondary-depth)] bg-[var(--accent-secondary)] hover:bg-[var(--accent-secondary-hover)]'
             }`}
           >
             <span>
               {player === 1
-                ? `Seuraavaksi: ${charB.name}`
-                : 'Siirry ratkaisuun'}
+                ? `Mennään eteenpäin: ${charB.name}`
+                : 'Jatketaan ratkaisuun!'}
             </span>
             <ArrowRightIcon className="h-5 w-5" />
           </button>
@@ -419,9 +424,9 @@ export const MirilkaView: React.FC<MirilkaViewProps> = ({
             type="button"
             disabled={!canProceed}
             onClick={onAdvance}
-            className="tactile-btn inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--accent-primary)] px-6 py-3 text-lg font-bold text-white shadow-[0_5px_0_var(--accent-primary-depth)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-45 disabled:pointer-events-none"
+            className="tactile-btn inline-flex min-h-[58px] w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-[var(--accent-primary-depth)] bg-[var(--accent-primary)] px-6 py-3.5 text-lg font-bold text-white hover:bg-[var(--accent-primary-hover)] disabled:opacity-45 disabled:pointer-events-none"
           >
-            <span>Jatka tunteisiin</span>
+            <span>Mennään eteenpäin</span>
             <ArrowRightIcon className="h-5 w-5" />
           </button>
         </div>
@@ -541,10 +546,10 @@ export const MirilkaView: React.FC<MirilkaViewProps> = ({
               type="button"
               disabled={!canProceed}
               onClick={onAdvance}
-              className="tactile-btn inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-[var(--accent-secondary)] px-6 py-3 text-lg font-bold text-white shadow-[0_5px_0_var(--accent-secondary-depth)] hover:bg-[var(--accent-secondary-hover)] disabled:opacity-45 disabled:pointer-events-none sm:w-2/3"
+              className="tactile-btn inline-flex min-h-[58px] items-center justify-center gap-2 rounded-2xl border-b-4 border-[var(--accent-secondary-depth)] bg-[var(--accent-secondary)] px-6 py-3.5 text-lg font-bold text-white hover:bg-[var(--accent-secondary-hover)] disabled:opacity-45 disabled:pointer-events-none sm:w-2/3"
             >
               <HandshakeIcon className="h-5 w-5" />
-              <span>Molemmat hyväksyvät sopimuksen!</span>
+              <span>Valmis! Sopimus tehty!</span>
             </button>
           </div>
         </div>
@@ -692,7 +697,7 @@ export const MirilkaView: React.FC<MirilkaViewProps> = ({
               stopSpeech();
               onExit();
             }}
-            className="tactile-btn min-h-[56px] w-full rounded-2xl bg-[var(--accent-primary)] px-6 py-3 text-lg font-bold text-white shadow-[0_5px_0_var(--accent-primary-depth)] hover:bg-[var(--accent-primary-hover)]"
+            className="tactile-btn min-h-[58px] w-full rounded-2xl border-b-4 border-[var(--accent-primary-depth)] bg-[var(--accent-primary)] px-6 py-3.5 text-lg font-bold text-white hover:bg-[var(--accent-primary-hover)]"
           >
             Sovimme riidan! ✋
           </button>

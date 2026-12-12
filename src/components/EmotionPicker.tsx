@@ -31,29 +31,29 @@ export const EmotionPicker: React.FC<EmotionPickerProps> = ({
     feedbackTone === 'success' || feedbackTone === 'secondary';
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="flex flex-col gap-4">
       {feedbackHint && (
         <div
           id="step1-hint"
           role="status"
           aria-live="polite"
-          className={`flex items-start gap-2.5 rounded-2xl border-2 px-4 py-3 text-base font-semibold text-[var(--text-primary)] ${
+          className={`flex items-start gap-3 rounded-2xl border-2 px-5 py-4 text-base sm:text-lg leading-relaxed font-semibold text-[var(--text-primary)] ${
             isPositiveFeedback
               ? 'border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)]'
-              : 'border-[var(--accent-warning)]/50 bg-[var(--accent-warning-soft)]'
+              : 'border-[var(--accent-warning)]/60 bg-[var(--accent-warning-soft)]'
           }`}
         >
           {isPositiveFeedback && (
-            <CheckCircleIcon className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-secondary)]" />
+            <CheckCircleIcon className="mt-1 h-5 w-5 shrink-0 text-[var(--accent-secondary)]" />
           )}
           <span>{feedbackHint}</span>
         </div>
       )}
 
       <div
-        className="grid grid-cols-3 gap-2.5"
+        className="grid grid-cols-3 gap-3"
         role="radiogroup"
-        aria-label="Valitse hahmon tunne"
+        aria-label="Miltä hahmosta tuntuu?"
       >
         {emotions.map((e) => {
           const isSelected = selectedEmotion === e.id;
@@ -69,23 +69,23 @@ export const EmotionPicker: React.FC<EmotionPickerProps> = ({
             !confirmed && isSelected && feedbackTone === 'hint';
 
           let buttonStyle =
-            'border-[var(--border-hairline)] bg-[var(--bg-subtle)] hover:border-[var(--accent-primary)]/45';
+            'border-[var(--border-hairline)] border-b-[var(--border-depth)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)]';
 
           if (isHighlightedCorrect) {
             buttonStyle =
-              'border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] ring-2 ring-[var(--accent-secondary)]/30';
+              'border-[var(--accent-secondary)] border-b-[var(--accent-secondary-depth)] bg-[var(--accent-secondary-soft)]';
           } else if (isValidatedSecondary) {
             buttonStyle =
-              'border-[var(--accent-primary)] bg-[var(--accent-primary-soft)] ring-2 ring-[var(--accent-primary)]/25';
+              'border-[var(--accent-primary)] border-b-[var(--accent-primary-depth)] bg-[var(--accent-primary-soft)]';
           } else if (confirmed) {
             buttonStyle =
-              'border-[var(--border-hairline)] bg-[var(--bg-subtle)] opacity-55';
+              'border-[var(--border-hairline)] border-b-[var(--border-hairline)] bg-[var(--bg-subtle)] opacity-55';
           } else if (isNudgedAttempt) {
             buttonStyle =
-              'border-[var(--accent-warning)] bg-[var(--accent-warning-soft)]';
+              'border-[var(--accent-warning)] border-b-[var(--accent-warning-depth)] bg-[var(--accent-warning-soft)]';
           } else if (isSelected) {
             buttonStyle =
-              'border-[var(--accent-primary)] bg-[var(--accent-primary-soft)] ring-2 ring-[var(--accent-primary)]/25';
+              'border-[var(--accent-primary)] border-b-[var(--accent-primary-depth)] bg-[var(--accent-primary-soft)]';
           }
 
           return (
@@ -96,16 +96,16 @@ export const EmotionPicker: React.FC<EmotionPickerProps> = ({
               aria-checked={isSelected}
               disabled={confirmed}
               onClick={() => onSelect(e.id)}
-              className={`tactile-btn relative flex min-h-[82px] flex-col items-center justify-center gap-1 rounded-2xl border-2 p-2 transition-colors disabled:cursor-default ${buttonStyle}`}
+              className={`tactile-btn relative flex min-h-[88px] flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-b-4 px-2 py-3 disabled:cursor-default ${buttonStyle}`}
             >
               {isHighlightedCorrect && (
-                <CheckCircleIcon className="absolute right-1.5 top-1.5 h-4 w-4 text-[var(--accent-secondary)]" />
+                <CheckCircleIcon className="absolute right-2 top-2 h-4 w-4 text-[var(--accent-secondary)]" />
               )}
               {isValidatedSecondary && (
-                <SparklesIcon className="absolute right-1.5 top-1.5 h-4 w-4 text-[var(--accent-primary)]" />
+                <SparklesIcon className="absolute right-2 top-2 h-4 w-4 text-[var(--accent-primary)]" />
               )}
               <span
-                className="text-2xl sm:text-3xl leading-none"
+                className="text-3xl leading-none"
                 aria-hidden="true"
               >
                 {e.emoji}
@@ -123,18 +123,17 @@ export const EmotionPicker: React.FC<EmotionPickerProps> = ({
           type="button"
           onClick={onConfirm}
           disabled={!selectedEmotion}
-          className="tactile-btn inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--accent-primary)] px-6 py-3 text-lg font-bold text-white shadow-[0_5px_0_var(--accent-primary-depth)] hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
+          className="tactile-btn inline-flex min-h-[58px] w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-[var(--accent-primary-depth)] bg-[var(--accent-primary)] px-6 py-3.5 text-lg font-bold text-white hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45"
         >
-          <SparklesIcon className="h-5 w-5" />
-          <span>Tarkista tunne</span>
+          <span>Katsotaan yhdessä!</span>
         </button>
       ) : (
         <button
           type="button"
           onClick={onContinue}
-          className="tactile-btn inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--accent-secondary)] px-6 py-3 text-lg font-bold text-white shadow-[0_5px_0_var(--accent-secondary-depth)] hover:bg-[var(--accent-secondary-hover)]"
+          className="tactile-btn inline-flex min-h-[58px] w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-[var(--accent-secondary-depth)] bg-[var(--accent-secondary)] px-6 py-3.5 text-lg font-bold text-white hover:bg-[var(--accent-secondary-hover)]"
         >
-          <span>Jatka</span>
+          <span>Mennään eteenpäin</span>
           <ArrowRightIcon className="h-5 w-5" />
         </button>
       )}

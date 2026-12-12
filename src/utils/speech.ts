@@ -45,6 +45,31 @@ export function isSpeechSupported(): boolean {
   );
 }
 
+export function hasFinnishVoice(): boolean {
+  if (!isSpeechSupported()) return false;
+  return resolveFinnishVoice() !== null;
+}
+
+export function subscribeSpeechVoices(listener: () => void): () => void {
+  if (!isSpeechSupported()) return () => {};
+  const synth = window.speechSynthesis;
+  const handler = () => {
+    resolveFinnishVoice();
+    listener();
+  };
+  if (typeof synth.addEventListener === 'function') {
+    synth.addEventListener('voiceschanged', handler);
+    return () => synth.removeEventListener('voiceschanged', handler);
+  }
+  const prev = synth.onvoiceschanged;
+  synth.onvoiceschanged = handler;
+  return () => {
+    if (synth.onvoiceschanged === handler) {
+      synth.onvoiceschanged = prev ?? null;
+    }
+  };
+}
+
 export function stopSpeech(): void {
   activeSpeechToken += 1;
   if (!isSpeechSupported()) return;
@@ -56,12 +81,18 @@ export function stopSpeech(): void {
 }
 
 export function speakFinnish(text: string, options: SpeakOptions = {}): boolean {
-  const { muted = false, rate = 0.92, pitch = 1.04, onStart, onEnd } = options;
+  const { muted = false, rate = 0.9, pitch = 1.0, onStart, onEnd } = options;
 
   stopSpeech();
 
   const cleaned = text.replace(/[«»]/g, '').trim();
   if (muted || !cleaned || !isSpeechSupported()) {
+    onEnd?.();
+    return false;
+  }
+
+  const fiVoice = resolveFinnishVoice();
+  if (!fiVoice) {
     onEnd?.();
     return false;
   }
@@ -73,11 +104,7 @@ export function speakFinnish(text: string, options: SpeakOptions = {}): boolean 
     utterance.lang = 'fi-FI';
     utterance.rate = rate;
     utterance.pitch = pitch;
-
-    const fiVoice = resolveFinnishVoice();
-    if (fiVoice) {
-      utterance.voice = fiVoice;
-    }
+    utterance.voice = fiVoice;
 
     const handleFinish = () => {
       if (token === activeSpeechToken) {

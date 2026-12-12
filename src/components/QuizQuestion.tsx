@@ -1,6 +1,6 @@
 import React from 'react';
 import type { QuizMode } from '../game/types';
-import { ArrowRightIcon, CheckCircleIcon, SparklesIcon } from './Icons';
+import { ArrowRightIcon, CheckCircleIcon } from './Icons';
 
 export interface QuizOption {
   id: string;
@@ -43,11 +43,11 @@ export const QuizQuestion: React.FC<QuizQuestionProps> = ({
   const isMultiple = mode === 'multiple';
 
   return (
-    <div className="flex flex-col gap-3.5" data-quiz-mode={mode}>
+    <div className="flex flex-col gap-4" data-quiz-mode={mode}>
       {isMultiple && (
-        <div className="rounded-xl border border-[var(--accent-primary)]/30 bg-[var(--accent-primary-soft)] px-3.5 py-2 text-sm sm:text-base font-bold text-[var(--accent-primary)]">
+        <p className="text-base font-bold text-[var(--accent-primary)]">
           Valitse kaikki sopivat vaihtoehdot
-        </div>
+        </p>
       )}
 
       {feedbackHint && (
@@ -55,51 +55,51 @@ export const QuizQuestion: React.FC<QuizQuestionProps> = ({
           id={hintId}
           role="status"
           aria-live="polite"
-          className={`flex items-start gap-2.5 rounded-2xl border-2 px-4 py-3 text-base font-semibold text-[var(--text-primary)] ${
+          className={`flex items-start gap-3 rounded-2xl border-2 px-5 py-4 text-base sm:text-lg leading-relaxed font-semibold text-[var(--text-primary)] ${
             feedbackTone === 'success'
               ? 'border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)]'
-              : 'border-[var(--accent-warning)]/50 bg-[var(--accent-warning-soft)]'
+              : 'border-[var(--accent-warning)]/60 bg-[var(--accent-warning-soft)]'
           }`}
         >
           {feedbackTone === 'success' && (
-            <CheckCircleIcon className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-secondary)]" />
+            <CheckCircleIcon className="mt-1 h-5 w-5 shrink-0 text-[var(--accent-secondary)]" />
           )}
           <span>{feedbackHint}</span>
         </div>
       )}
 
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-3">
         {options.map((opt) => {
           const isSelected = selectedIds.includes(opt.id);
           const isCorrect = correctIds.includes(opt.id);
           const isWrong = !confirmed && wrongIds.includes(opt.id);
 
           let styleClass =
-            'border-[var(--border-hairline)] bg-[var(--bg-surface)] hover:border-[var(--accent-primary)]';
+            'border-[var(--border-hairline)] border-b-[var(--border-depth)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)]';
 
           if (confirmed && isCorrect) {
             styleClass =
-              'border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] ring-2 ring-[var(--accent-secondary)]/30';
+              'border-[var(--accent-secondary)] border-b-[var(--accent-secondary-depth)] bg-[var(--accent-secondary-soft)]';
           } else if (confirmed) {
             styleClass =
-              'border-[var(--border-hairline)] bg-[var(--bg-subtle)] opacity-55';
+              'border-[var(--border-hairline)] border-b-[var(--border-hairline)] bg-[var(--bg-subtle)] opacity-55';
           } else if (isWrong) {
             styleClass =
-              'border-[var(--accent-warning)] bg-[var(--accent-warning-soft)]';
+              'border-[var(--accent-warning)] border-b-[var(--accent-warning-depth)] bg-[var(--accent-warning-soft)]';
           } else if (isSelected) {
             styleClass =
-              'border-[var(--accent-primary)] bg-[var(--accent-primary-soft)] ring-2 ring-[var(--accent-primary)]/20';
+              'border-[var(--accent-primary)] border-b-[var(--accent-primary-depth)] bg-[var(--accent-primary-soft)]';
           }
 
           return (
-            <div key={opt.id} className="flex items-center gap-2">
+            <div key={opt.id} className="flex items-center gap-2.5">
               <button
                 type="button"
                 role={isMultiple ? 'checkbox' : 'radio'}
                 aria-checked={isSelected}
                 disabled={confirmed}
                 onClick={() => onSelectOption(opt.id)}
-                className={`tactile-btn flex flex-1 min-h-[54px] items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left text-base sm:text-lg font-bold text-[var(--text-primary)] transition-colors disabled:cursor-default ${styleClass}`}
+                className={`tactile-btn flex flex-1 min-h-[60px] items-center gap-3.5 rounded-2xl border-2 border-b-4 px-5 py-3.5 text-left text-base sm:text-lg font-bold text-[var(--text-primary)] disabled:cursor-default ${styleClass}`}
               >
                 {isMultiple && (
                   <span
@@ -109,7 +109,7 @@ export const QuizQuestion: React.FC<QuizQuestionProps> = ({
                         ? 'border-[var(--accent-secondary)] bg-[var(--accent-secondary)] text-white'
                         : isSelected
                           ? 'border-[var(--accent-primary)] bg-[var(--accent-primary)] text-white'
-                          : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-transparent'
+                          : 'border-[var(--border-depth)] bg-[var(--bg-surface)] text-transparent'
                     }`}
                   >
                     ✓
@@ -139,18 +139,17 @@ export const QuizQuestion: React.FC<QuizQuestionProps> = ({
             type="button"
             onClick={onCheckMultiple}
             disabled={selectedIds.length === 0}
-            className="tactile-btn inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--accent-primary)] px-6 py-3 text-lg font-bold text-white shadow-[0_5px_0_var(--accent-primary-depth)] hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
+            className="tactile-btn inline-flex min-h-[58px] w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-[var(--accent-primary-depth)] bg-[var(--accent-primary)] px-6 py-3.5 text-lg font-bold text-white hover:bg-[var(--accent-primary-hover)] disabled:cursor-not-allowed disabled:opacity-45"
           >
-            <SparklesIcon className="h-5 w-5" />
-            <span>Tarkista vastaus</span>
+            <span>Katsotaan yhdessä!</span>
           </button>
         ) : (
           <button
             type="button"
             onClick={onContinue}
-            className="tactile-btn inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--accent-secondary)] px-6 py-3 text-lg font-bold text-white shadow-[0_5px_0_var(--accent-secondary-depth)] hover:bg-[var(--accent-secondary-hover)]"
+            className="tactile-btn inline-flex min-h-[58px] w-full items-center justify-center gap-2 rounded-2xl border-b-4 border-[var(--accent-secondary-depth)] bg-[var(--accent-secondary)] px-6 py-3.5 text-lg font-bold text-white hover:bg-[var(--accent-secondary-hover)]"
           >
-            <span>Jatka</span>
+            <span>Jatketaan!</span>
             <ArrowRightIcon className="h-5 w-5" />
           </button>
         )
@@ -159,13 +158,13 @@ export const QuizQuestion: React.FC<QuizQuestionProps> = ({
           type="button"
           onClick={onContinue}
           disabled={!confirmed}
-          className={`tactile-btn inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl px-6 py-3 text-lg font-bold transition-colors ${
+          className={`tactile-btn inline-flex min-h-[58px] w-full items-center justify-center gap-2 rounded-2xl px-6 py-3.5 text-lg font-bold ${
             confirmed
-              ? 'bg-[var(--accent-secondary)] text-white shadow-[0_5px_0_var(--accent-secondary-depth)] hover:bg-[var(--accent-secondary-hover)]'
+              ? 'border-b-4 border-[var(--accent-secondary-depth)] bg-[var(--accent-secondary)] text-white hover:bg-[var(--accent-secondary-hover)]'
               : 'border-2 border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-muted)] opacity-60 cursor-not-allowed'
           }`}
         >
-          <span>Jatka</span>
+          <span>Jatketaan!</span>
           <ArrowRightIcon className="h-5 w-5" />
         </button>
       )}

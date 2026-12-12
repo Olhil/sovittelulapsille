@@ -260,6 +260,12 @@ test('All 8 scenarios have valid primary/secondary emotions, selkokieli guidance
     assert.ok(!sc.gentleGuidance.includes('kuori'));
     assert.ok(!sc.gentleGuidance.includes('Väärin'));
     assert.ok(sc.correctNeed >= 0 && sc.correctNeed < sc.needOptions.length);
+    assert.ok(
+      sc.discussionQuestions.length >= 1 && sc.discussionQuestions.length <= 2
+    );
+    for (const q of sc.discussionQuestions) {
+      assert.ok(q.trim().length > 0);
+    }
   }
   assert.equal(sanitizeStickerIds(SCENARIOS.map((s) => s.id)).length, 8);
 });

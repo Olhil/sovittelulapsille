@@ -80,6 +80,7 @@ export interface Scenario {
   toxicChip: string;
   needOptions: readonly string[];
   correctNeed: number;
+  discussionQuestions: readonly string[];
 }
 
 export interface GameState {

@@ -293,7 +293,7 @@ export function evaluateDetectorEmotion(
       nextState: {
         ...state,
         step1Confirmed: true,
-        feedbackHint: sc.primaryFeedback,
+        feedbackHint: `Hienosti huomattu! ${sc.primaryFeedback.replace(/^Hienoa!\s*/i, '')}`,
         feedbackTone: 'success',
         shakeTarget: 'none',
         reactionTarget: 'charA',
@@ -319,7 +319,7 @@ export function evaluateDetectorEmotion(
     outcome: 'hint',
     nextState: {
       ...state,
-      feedbackHint: sc.gentleGuidance,
+      feedbackHint: `Hyvä arvaus! Mietitään vielä hetki... ${sc.gentleGuidance}`,
       feedbackTone: 'hint',
       shakeTarget: 'none',
       reactionTarget: 'none',
@@ -363,7 +363,7 @@ export function evaluatePhraseChips(
       outcome: 'error',
       nextState: {
         ...state,
-        feedbackHint: 'Valitse kaikki sopivat vaihtoehdot ennen tarkistusta.',
+        feedbackHint: 'Valitse ensin ne vaihtoehdot, jotka auttavat kaveria.',
         feedbackTone: 'hint',
         shakeTarget: 'none',
       },
@@ -376,7 +376,7 @@ export function evaluatePhraseChips(
       nextState: {
         ...state,
         feedbackHint:
-          'Syyttely tekee kaverille pahemman mielen. Poista syyttävä lause ja valitse rauhalliset sanat.',
+          'Hyvä arvaus! Mietitään vielä hetki... Syyttely tekee kaverille pahan mielen. Valitse vain rauhalliset sanat.',
         feedbackTone: 'hint',
         shakeTarget: 'stage',
       },
@@ -389,7 +389,7 @@ export function evaluatePhraseChips(
       nextState: {
         ...state,
         feedbackHint:
-          'Hyvä alku! Valitse kaikki sopivat vaihtoehdot — vielä yksi rauhallinen lause puuttuu.',
+          'Hyvä alku! Vielä toinenkin rauhallinen lause sopii mukaan.',
         feedbackTone: 'hint',
         shakeTarget: 'none',
       },
@@ -404,7 +404,7 @@ export function evaluatePhraseChips(
       builtObs: true,
       builtQuestion: true,
       feedbackHint:
-        'Hienoa! Kun kerrot rauhallisesti, mitä huomasit, ja kysyt kaverin tunteesta, hän uskaltaa puhua.',
+        'Hienosti huomattu! Rauhalliset sanat ja kysymys auttavat kaveria puhumaan.',
       feedbackTone: 'success',
       shakeTarget: 'none',
       reactionTarget: 'charA',
@@ -449,7 +449,7 @@ export function evaluateAnswerNeed(
         step3Confirmed: true,
         unlockedStickers,
         feedbackHint:
-          'Hienoa! Kun kerromme syyn rauhallisesti, kaveri ymmärtää meitä ja voimme sopia.',
+          'Hienosti huomattu! Kun kerromme syyn rauhallisesti, kaveri ymmärtää meitä.',
         feedbackTone: 'success',
         shakeTarget: 'none',
         reactionTarget: 'both',
@@ -464,7 +464,7 @@ export function evaluateAnswerNeed(
       ...state,
       wrongNeedIdx: needIdx,
       feedbackHint:
-        'Hyvä yritys! Mieti vielä, mitä tarinassa tapahtui ja miksi hahmolle tuli paha mieli.',
+        'Hyvä arvaus! Mietitään vielä hetki... Miksi hahmolle tuli paha mieli tässä tarinassa?',
       feedbackTone: 'hint',
       shakeTarget: 'none',
       reactionTarget: 'none',
