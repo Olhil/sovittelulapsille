@@ -3,20 +3,23 @@ import { CONFLICT_EMOTIONS, SCENARIOS } from '../game/data';
 import {
   formatStorySituation,
   getCharacter,
+  getEmotion,
   getScenario,
+  getStorySceneEmotions,
 } from '../game/rules';
-import type { EmotionId, GameState } from '../game/types';
+import type { EmotionId, GameState, PhraseChipId } from '../game/types';
 import { speakFinnish, stopSpeech } from '../utils/speech';
 import { CharacterAvatar } from './CharacterAvatar';
+import { EmotionPicker } from './EmotionPicker';
 import {
   ArrowRightIcon,
   BookOpenIcon,
   CheckCircleIcon,
-  SparklesIcon,
   StopIcon,
   VolumeOnIcon,
   XIcon,
 } from './Icons';
+import { QuizQuestion, type QuizOption } from './QuizQuestion';
 
 interface StoryViewProps {
   state: GameState;
@@ -24,9 +27,10 @@ interface StoryViewProps {
   onOpenStoryPicker: () => void;
   onPickDetectorEmotion: (id: EmotionId) => void;
   onCheckDetectorEmotion: () => void;
-  onTapChip: (chip: 'obs' | 'question' | 'toxic') => void;
-  onSelectAnswerEmotion: (id: EmotionId) => void;
+  onTogglePhraseChip: (chip: PhraseChipId) => void;
+  onCheckPhraseChips: () => void;
   onSelectAnswerNeed: (idx: number) => void;
+  onAdvanceStoryStep: () => void;
   onNextScenario: () => void;
 }
 
@@ -36,14 +40,16 @@ export const StoryView: React.FC<StoryViewProps> = ({
   onOpenStoryPicker,
   onPickDetectorEmotion,
   onCheckDetectorEmotion,
-  onTapChip,
-  onSelectAnswerEmotion,
+  onTogglePhraseChip,
+  onCheckPhraseChips,
   onSelectAnswerNeed,
+  onAdvanceStoryStep,
   onNextScenario,
 }) => {
   const sc = getScenario(state.scenarioIndex);
   const charA = getCharacter(state.charAId);
   const charB = getCharacter(state.charBId);
+  const trueEmo = getEmotion(sc.trueEmotion);
   const isVictory = state.step === 4;
   const [speakingKey, setSpeakingKey] = useState<string | null>(null);
 
@@ -99,28 +105,66 @@ export const StoryView: React.FC<StoryViewProps> = ({
     );
   };
 
-  const charAEmo: EmotionId = isVictory ? 'ilo' : state.selectedEmotionA;
-  const charBEmo: EmotionId = isVictory
-    ? 'ilo'
-    : state.step === 3 && state.chosenAnswerEmo
-      ? state.chosenAnswerEmo
-      : 'pelko';
+  // Decoupled scene expressions: only react AFTER player confirms an answer
+  const { sceneEmotionA, sceneEmotionB } = getStorySceneEmotions(state);
+
+  const charABubbleText =
+    isVictory || (state.step === 3 && state.step3Confirmed)
+      ? '«Kiitos kun kysyit! Sovitaan vaan!»'
+      : state.step === 1 && state.step1Confirmed
+        ? `«Niin... olen oikeasti ${trueEmo.feelingLabel}.»`
+        : sc.maskShout;
+
+  const charABubbleSoftened =
+    isVictory ||
+    (state.step === 1 && state.step1Confirmed) ||
+    (state.step === 3 && state.step3Confirmed);
 
   const charBBubbleText =
     state.step === 1
       ? '«Miksi hän huutaa?..»'
       : state.step === 2
-        ? '«Mitä minä sanon?»'
+        ? state.step2Confirmed
+          ? `«${sc.observationChip} Miltä sinusta tuntuu nyt?»`
+          : '«Mitä minä sanon?»'
         : state.step === 3
           ? '«Miltä sinusta tuntuu nyt?»'
           : '«Ymmärrän! Sovitaan vaan!»';
 
-  const builtPhrase = [
-    state.builtObs ? sc.observationChip : null,
-    state.builtQuestion ? 'Miltä sinusta tuntuu nyt?' : null,
-  ]
-    .filter(Boolean)
-    .join(' ');
+  const builtPhrase = state.step2Confirmed
+    ? `${sc.observationChip} Miltä sinusta tuntuu nyt?`
+    : '';
+
+  const step2Options: readonly QuizOption[] = [
+    {
+      id: 'obs',
+      icon: '👀',
+      label: sc.observationChip,
+      speechText: sc.observationChip,
+    },
+    {
+      id: 'question',
+      icon: '💬',
+      label: 'Miltä sinusta tuntuu nyt?',
+      speechText: 'Miltä sinusta tuntuu nyt?',
+    },
+    {
+      id: 'toxic',
+      icon: '⚡',
+      label: sc.toxicChip,
+      speechText: sc.toxicChip,
+    },
+  ];
+
+  const step3Options: readonly QuizOption[] = sc.needOptions.map((opt, idx) => ({
+    id: String(idx),
+    label: `«...${opt}»`,
+    speechText: `Minusta tuntuu ${trueEmo.feelingLabel}, koska ${opt}`,
+  }));
+
+  const charANodding =
+    state.reactionTarget === 'charA' || state.reactionTarget === 'both';
+  const charBNodding = state.reactionTarget === 'both';
 
   return (
     <section
@@ -189,37 +233,48 @@ export const StoryView: React.FC<StoryViewProps> = ({
             id="charA-box"
             className={`flex w-1/2 flex-col items-center justify-between gap-2.5 ${
               state.shakeTarget === 'charA' ? 'animate-shake' : ''
-            }`}
+            } ${charANodding ? 'animate-nod' : ''}`}
           >
             <CharacterAvatar
               character={charA}
-              emotionId={charAEmo}
+              emotionId={sceneEmotionA}
               size={96}
               showArmor={!isVictory}
-              armorBroken={state.step >= 3}
+              armorBroken={
+                state.step >= 3 || (state.step === 2 && state.step2Confirmed)
+              }
             />
             <span className="rounded-xl bg-[var(--bg-surface)] px-3 py-1 text-sm sm:text-base font-bold text-[var(--text-primary)] shadow-sm text-center">
               {charA.name}
             </span>
             <div
               className={`flex min-h-[68px] w-full items-center justify-center rounded-2xl border-2 px-3 py-2 text-center text-sm sm:text-base font-semibold ${
-                isVictory
+                charABubbleSoftened
                   ? 'border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] text-[var(--text-primary)]'
                   : 'border-[var(--accent-danger)] bg-[var(--accent-danger-soft)] text-[var(--text-primary)]'
               }`}
             >
-              {isVictory ? '«Kiitos kun kysyit! Sovitaan vaan!»' : sc.maskShout}
+              {charABubbleText}
             </div>
           </div>
 
-          <div className="flex w-1/2 flex-col items-center justify-between gap-2.5">
-            <CharacterAvatar character={charB} emotionId={charBEmo} size={96} />
+          <div
+            id="charB-box"
+            className={`flex w-1/2 flex-col items-center justify-between gap-2.5 ${
+              charBNodding ? 'animate-nod' : ''
+            }`}
+          >
+            <CharacterAvatar
+              character={charB}
+              emotionId={sceneEmotionB}
+              size={96}
+            />
             <span className="rounded-xl bg-[var(--bg-surface)] px-3 py-1 text-sm sm:text-base font-bold text-[var(--text-primary)] shadow-sm text-center">
               {charB.name}
             </span>
             <div
               className={`flex min-h-[68px] w-full items-center justify-center rounded-2xl border-2 px-3 py-2 text-center text-sm sm:text-base font-semibold ${
-                state.step >= 3
+                state.step >= 3 || (state.step === 2 && state.step2Confirmed)
                   ? 'border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] text-[var(--text-primary)]'
                   : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-primary)]'
               }`}
@@ -235,60 +290,27 @@ export const StoryView: React.FC<StoryViewProps> = ({
             <>
               <div className="flex items-center justify-between gap-2 rounded-2xl bg-[var(--bg-subtle)] px-4 py-2.5">
                 <span className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
-                  Mikä tunne on huudon takana?
+                  Miltä {charA.name} tuntee oikeasti?
                 </span>
                 {renderSpeakBtn(
                   'step1-q',
-                  `Mikä tunne on huudon takana? ${charA.name} huutaa: ${sc.maskShout}. Katso silmiä ja valitse oikea tunne.`,
+                  `Miltä ${charA.name} tuntee oikeasti? ${charA.name} huutaa: ${sc.maskShout}. Katso hahmon ilmettä ja valitse tunne.`,
                   'Kuuntele kysymys'
                 )}
               </div>
 
-              {state.feedbackHint && (
-                <div
-                  id="step1-hint"
-                  role="status"
-                  aria-live="polite"
-                  className="rounded-2xl border border-[var(--accent-warning)]/40 bg-[var(--accent-warning-soft)] px-4 py-3 text-base font-semibold text-[var(--text-primary)]"
-                >
-                  {state.feedbackHint}
-                </div>
-              )}
-
-              <div className="grid grid-cols-3 gap-2.5">
-                {CONFLICT_EMOTIONS.map((e) => {
-                  const active = state.selectedEmotionA === e.id;
-                  return (
-                    <button
-                      key={e.id}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => onPickDetectorEmotion(e.id)}
-                      className={`tactile-btn flex min-h-[76px] flex-col items-center justify-center gap-1 rounded-2xl border-2 p-2 ${
-                        active
-                          ? 'border-[var(--accent-primary)] bg-[var(--accent-primary-soft)]'
-                          : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] hover:border-[var(--accent-primary)]/40'
-                      }`}
-                    >
-                      <span className="text-2xl sm:text-3xl" aria-hidden="true">
-                        {e.emoji}
-                      </span>
-                      <span className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
-                        {e.label}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <button
-                type="button"
-                onClick={onCheckDetectorEmotion}
-                className="tactile-btn inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl bg-[var(--accent-primary)] px-6 py-3 text-lg font-bold text-white shadow-[0_5px_0_var(--accent-primary-depth)] hover:bg-[var(--accent-primary-hover)]"
-              >
-                <SparklesIcon className="h-5 w-5" />
-                <span>Tarkista tunne</span>
-              </button>
+              <EmotionPicker
+                emotions={CONFLICT_EMOTIONS}
+                selectedEmotion={state.selectedEmotionA}
+                mainEmotion={sc.trueEmotion}
+                primaryEmotions={sc.primaryEmotions}
+                confirmed={state.step1Confirmed}
+                feedbackHint={state.feedbackHint}
+                feedbackTone={state.feedbackTone}
+                onSelect={onPickDetectorEmotion}
+                onConfirm={onCheckDetectorEmotion}
+                onContinue={onAdvanceStoryStep}
+              />
             </>
           )}
 
@@ -296,165 +318,86 @@ export const StoryView: React.FC<StoryViewProps> = ({
             <>
               <div className="flex items-center justify-between gap-2 rounded-2xl bg-[var(--bg-subtle)] px-4 py-2.5">
                 <span className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
-                  Mitä kysyt kaverilta?
+                  Mitä sanot ja kysyt kaverilta?
                 </span>
                 {renderSpeakBtn(
                   'step2-q',
-                  `Mitä sanot ja kysyt kaverilta? Valitse rauhalliset sanat.`,
+                  'Mitä sanot ja kysyt kaverilta? Valitse kaikki sopivat vaihtoehdot ja paina Tarkista vastaus.',
                   'Kuuntele kysymys'
                 )}
               </div>
 
-              {state.feedbackHint && (
-                <div
-                  id="step2-hint"
-                  role="status"
-                  aria-live="polite"
-                  className="rounded-2xl border border-[var(--accent-warning)]/40 bg-[var(--accent-warning-soft)] px-4 py-3 text-base font-semibold text-[var(--text-primary)]"
-                >
-                  {state.feedbackHint}
-                </div>
-              )}
-
               {builtPhrase && (
-                <div className="flex min-h-[58px] items-center justify-center rounded-2xl border-2 border-[var(--accent-primary)] bg-[var(--accent-primary-soft)] px-4 py-3 text-center text-base sm:text-lg font-bold text-[var(--accent-primary)]">
-                  {builtPhrase}
+                <div className="flex min-h-[58px] items-center justify-center rounded-2xl border-2 border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] px-4 py-3 text-center text-base sm:text-lg font-bold text-[var(--text-primary)]">
+                  «{builtPhrase}»
                 </div>
               )}
 
-              <div className="flex flex-col gap-2.5">
-                {!state.builtObs && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onTapChip('obs')}
-                      className="tactile-btn flex-1 min-h-[52px] rounded-2xl border-2 border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 text-left text-base sm:text-lg font-bold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
-                    >
-                      👀 {sc.observationChip}
-                    </button>
-                    {renderSpeakBtn(
-                      'chip-obs',
-                      sc.observationChip,
-                      `Kuuntele: ${sc.observationChip}`
-                    )}
-                  </div>
-                )}
-                {!state.builtQuestion && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onTapChip('question')}
-                      className="tactile-btn flex-1 min-h-[52px] rounded-2xl border-2 border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)] px-4 py-3 text-left text-base sm:text-lg font-bold text-[var(--text-primary)] hover:brightness-95"
-                    >
-                      💬 Miltä sinusta tuntuu nyt?
-                    </button>
-                    {renderSpeakBtn(
-                      'chip-question',
-                      'Miltä sinusta tuntuu nyt?',
-                      'Kuuntele: Miltä sinusta tuntuu nyt?'
-                    )}
-                  </div>
-                )}
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onTapChip('toxic')}
-                    className="tactile-btn flex-1 min-h-[52px] rounded-2xl border-2 border-[var(--accent-danger)]/60 bg-[var(--accent-danger-soft)] px-4 py-3 text-left text-base sm:text-lg font-bold text-[var(--text-primary)] hover:brightness-95"
-                  >
-                    ⚡ {sc.toxicChip}
-                  </button>
-                  {renderSpeakBtn(
-                    'chip-toxic',
-                    sc.toxicChip,
-                    `Kuuntele: ${sc.toxicChip}`
-                  )}
-                </div>
-              </div>
+              <QuizQuestion
+                mode="multiple"
+                options={step2Options}
+                selectedIds={state.selectedStep2Chips}
+                wrongIds={
+                  state.feedbackTone === 'hint' &&
+                  state.selectedStep2Chips.includes('toxic')
+                    ? ['toxic']
+                    : []
+                }
+                correctIds={['obs', 'question']}
+                confirmed={state.step2Confirmed}
+                feedbackHint={state.feedbackHint}
+                feedbackTone={state.feedbackTone}
+                hintId="step2-hint"
+                onSelectOption={(id) => onTogglePhraseChip(id as PhraseChipId)}
+                onCheckMultiple={onCheckPhraseChips}
+                onContinue={onAdvanceStoryStep}
+                renderOptionSpeakButton={(id, text) =>
+                  renderSpeakBtn(`chip-${id}`, text, `Kuuntele: ${text}`)
+                }
+              />
             </>
           )}
 
           {state.step === 3 && (
             <>
               <div className="flex items-center justify-between gap-2 rounded-2xl bg-[var(--bg-subtle)] px-4 py-2.5">
-                <span className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
-                  Miltä {charA.name} tuntee ja miksi?
-                </span>
+                <div className="flex flex-col gap-0.5">
+                  <span className="text-sm font-bold text-[var(--accent-primary)]">
+                    {trueEmo.emoji} {charA.name} on {trueEmo.feelingLabel}
+                  </span>
+                  <span className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
+                    «Minusta tuntuu {trueEmo.feelingLabel}, koska...»
+                  </span>
+                </div>
                 {renderSpeakBtn(
                   'step3-q',
-                  `Miltä ${charA.name} tuntee ja miksi? Valitse ensin tunne ja sitten syy.`,
+                  `${charA.name} on ${trueEmo.feelingLabel}. Minusta tuntuu ${trueEmo.feelingLabel}, koska... Valitse sopiva syy.`,
                   'Kuuntele kysymys'
                 )}
               </div>
 
-              {state.feedbackHint && (
-                <div
-                  id="step3-hint"
-                  role="status"
-                  aria-live="polite"
-                  className="rounded-2xl border border-[var(--accent-warning)]/40 bg-[var(--accent-warning-soft)] px-4 py-3 text-base font-semibold text-[var(--text-primary)]"
-                >
-                  {state.feedbackHint}
-                </div>
-              )}
-
-              <div className="grid grid-cols-3 gap-2.5">
-                {CONFLICT_EMOTIONS.map((e) => {
-                  const active = state.chosenAnswerEmo === e.id;
-                  return (
-                    <button
-                      key={`ans-${e.id}`}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => onSelectAnswerEmotion(e.id)}
-                      className={`tactile-btn flex min-h-[72px] flex-col items-center justify-center gap-1 rounded-2xl border-2 p-2 ${
-                        active
-                          ? 'border-[var(--accent-primary)] bg-[var(--accent-primary-soft)]'
-                          : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] hover:border-[var(--accent-primary)]/40'
-                      }`}
-                    >
-                      <span className="text-2xl sm:text-3xl" aria-hidden="true">
-                        {e.emoji}
-                      </span>
-                      <span className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
-                        {e.label}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {state.chosenAnswerEmo && (
-                <div className="space-y-2.5 pt-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
-                      «Minusta tuntuu tältä, koska...»
-                    </div>
-                    {renderSpeakBtn(
-                      'step3-need-q',
-                      'Minusta tuntuu tältä, koska... Valitse oikea syy.',
-                      'Kuuntele lauseen alku'
-                    )}
-                  </div>
-                  <div className="flex flex-col gap-2">
-                    {sc.needOptions.map((opt, idx) => (
-                      <div key={opt} className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => onSelectAnswerNeed(idx)}
-                          className="tactile-btn flex-1 min-h-[52px] rounded-2xl border-2 border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 text-left text-base font-bold text-[var(--text-primary)] hover:border-[var(--accent-primary)]"
-                        >
-                          «...{opt}»
-                        </button>
-                        {renderSpeakBtn(
-                          `need-opt-${idx}`,
-                          `Minusta tuntuu tältä, koska ${opt}`,
-                          `Kuuntele vaihtoehto: ${opt}`
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
+              <QuizQuestion
+                mode="single"
+                options={step3Options}
+                selectedIds={
+                  state.chosenNeed !== null ? [String(state.chosenNeed)] : []
+                }
+                wrongIds={
+                  state.wrongNeedIdx !== null
+                    ? [String(state.wrongNeedIdx)]
+                    : []
+                }
+                correctIds={[String(sc.correctNeed)]}
+                confirmed={state.step3Confirmed}
+                feedbackHint={state.feedbackHint}
+                feedbackTone={state.feedbackTone}
+                hintId="step3-hint"
+                onSelectOption={(id) => onSelectAnswerNeed(Number(id))}
+                onContinue={onAdvanceStoryStep}
+                renderOptionSpeakButton={(id, text) =>
+                  renderSpeakBtn(`need-opt-${id}`, text, `Kuuntele vaihtoehto`)
+                }
+              />
             </>
           )}
 

@@ -112,7 +112,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
           <button
             type="button"
             onClick={onOpenLegal}
-            aria-label="Tiedot ja käyttöehdot"
+            aria-label="Tietoa pelistä ja tietosuojaseloste"
             className="tactile-btn inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:brightness-95"
           >
             <InfoIcon className="h-5 w-5" />

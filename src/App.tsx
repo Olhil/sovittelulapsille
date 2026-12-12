@@ -13,10 +13,11 @@ import { StoryPickerView } from './components/StoryPickerView';
 import { StoryView } from './components/StoryView';
 import {
   advanceMirilka,
-  applyPhraseChip,
+  advanceStoryStep,
   createInitialState,
   evaluateAnswerNeed,
   evaluateDetectorEmotion,
+  evaluatePhraseChips,
   getBodyDataState,
   goBackMirilka,
   launchSelectedMode,
@@ -29,7 +30,6 @@ import {
   pickDetectorEmotion,
   pickMirilkaEmotion,
   pickMirilkaNowEmotion,
-  selectAnswerEmotion,
   selectCharacterSlot,
   setMirilkaCustomAgreement,
   setMirilkaNeed,
@@ -38,6 +38,7 @@ import {
   startSetupMode,
   toggleMirilkaAgreement,
   toggleMirilkaSpoken,
+  togglePhraseChipSelection,
 } from './game/rules';
 import type {
   CharacterId,
@@ -45,6 +46,7 @@ import type {
   GameMode,
   GameState,
   LegalTab,
+  PhraseChipId,
   SavedCustomConflict,
 } from './game/types';
 import { useOnlineStatus, usePWAInstall } from './pwa/usePWA';
@@ -73,7 +75,7 @@ export default function App() {
   );
   const [confettiKey, setConfettiKey] = useState(0);
   const [legalOpen, setLegalOpen] = useState(false);
-  const [legalTab, setLegalTab] = useState<LegalTab>('privacy');
+  const [legalTab, setLegalTab] = useState<LegalTab>('about');
   const [iosGuideOpen, setIosGuideOpen] = useState(false);
 
   const isOnline = useOnlineStatus();
@@ -107,6 +109,15 @@ export default function App() {
     }, 420);
     return () => window.clearTimeout(timer);
   }, [state.shakeTarget]);
+
+  // Clear approving nod animation after it finishes so subsequent confirmations replay it
+  useEffect(() => {
+    if (state.reactionTarget === 'none') return;
+    const timer = window.setTimeout(() => {
+      setState((prev) => ({ ...prev, reactionTarget: 'none' }));
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [state.reactionTarget]);
 
   const handleStartMode = useCallback(
     (mode: GameMode, scenarioIdx?: number) => {
@@ -207,7 +218,7 @@ export default function App() {
     }
   };
 
-  const handleOpenLegal = (tab: LegalTab = 'privacy') => {
+  const handleOpenLegal = (tab: LegalTab = 'about') => {
     playTone('tap', state.muted);
     setLegalTab(tab);
     setLegalOpen(true);
@@ -237,28 +248,25 @@ export default function App() {
   const handleCheckDetectorEmotion = () => {
     setState((prev) => {
       const { nextState, outcome } = evaluateDetectorEmotion(prev);
+      playTone(
+        outcome === 'success' || outcome === 'secondary' ? 'success' : 'tap',
+        prev.muted
+      );
+      return nextState;
+    });
+  };
+
+  const handleTogglePhraseChip = (chip: PhraseChipId) => {
+    playTone('tap', state.muted);
+    setState((prev) => togglePhraseChipSelection(prev, chip));
+  };
+
+  const handleCheckPhraseChips = () => {
+    setState((prev) => {
+      const { nextState, outcome } = evaluatePhraseChips(prev);
       playTone(outcome === 'success' ? 'success' : 'error', prev.muted);
       return nextState;
     });
-  };
-
-  const handleTapChip = (chip: 'obs' | 'question' | 'toxic') => {
-    setState((prev) => {
-      const { nextState, outcome } = applyPhraseChip(prev, chip);
-      if (outcome === 'error') {
-        playTone('error', prev.muted);
-      } else if (outcome === 'complete') {
-        playTone('success', prev.muted);
-      } else {
-        playTone('tap', prev.muted);
-      }
-      return nextState;
-    });
-  };
-
-  const handleSelectAnswerEmotion = (id: EmotionId) => {
-    playTone('tap', state.muted);
-    setState((prev) => selectAnswerEmotion(prev, id));
   };
 
   const handleSelectAnswerNeed = (idx: number) => {
@@ -273,6 +281,12 @@ export default function App() {
       }
       return nextState;
     });
+  };
+
+  const handleAdvanceStoryStep = () => {
+    stopSpeech();
+    playTone('tap', state.muted);
+    setState((prev) => advanceStoryStep(prev));
   };
 
   const handleNextScenario = () => {
@@ -348,7 +362,7 @@ export default function App() {
         onOpenAlbum={handleOpenAlbum}
         onToggleMute={handleToggleMute}
         onInstallClick={handleInstallClick}
-        onOpenLegal={() => handleOpenLegal('privacy')}
+        onOpenLegal={() => handleOpenLegal('about')}
       />
 
       <main className="flex w-full max-w-5xl flex-1 flex-col justify-center">
@@ -412,9 +426,10 @@ export default function App() {
             onOpenStoryPicker={handleOpenStoryPicker}
             onPickDetectorEmotion={handlePickDetectorEmotion}
             onCheckDetectorEmotion={handleCheckDetectorEmotion}
-            onTapChip={handleTapChip}
-            onSelectAnswerEmotion={handleSelectAnswerEmotion}
+            onTogglePhraseChip={handleTogglePhraseChip}
+            onCheckPhraseChips={handleCheckPhraseChips}
             onSelectAnswerNeed={handleSelectAnswerNeed}
+            onAdvanceStoryStep={handleAdvanceStoryStep}
             onNextScenario={handleNextScenario}
           />
         )}

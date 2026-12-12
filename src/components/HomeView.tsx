@@ -154,14 +154,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
       </div>
 
-      {/* Quiet Legal Footer Links */}
+      {/* Quiet Legal & Info Footer Links */}
       <footer className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-[var(--border-hairline)] pt-4 text-sm text-[var(--text-muted)]">
         <button
           type="button"
-          onClick={() => onOpenLegalTab('tos')}
-          className="min-h-[32px] px-1 hover:text-[var(--text-primary)] hover:underline"
+          onClick={() => onOpenLegalTab('about')}
+          className="min-h-[32px] px-1 font-semibold text-[var(--text-primary)] hover:text-[var(--accent-primary)] hover:underline"
         >
-          Käyttöehdot
+          Tietoa pelistä
         </button>
         <span aria-hidden="true">·</span>
         <button
@@ -169,7 +169,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
           onClick={() => onOpenLegalTab('privacy')}
           className="min-h-[32px] px-1 hover:text-[var(--text-primary)] hover:underline"
         >
-          Tietosuoja
+          Tietosuojaseloste
+        </button>
+        <span aria-hidden="true">·</span>
+        <button
+          type="button"
+          onClick={() => onOpenLegalTab('tos')}
+          className="min-h-[32px] px-1 hover:text-[var(--text-primary)] hover:underline"
+        >
+          Käyttöehdot
         </button>
         <span aria-hidden="true">·</span>
         <button

@@ -11,6 +11,7 @@ export const EMOTIONS: readonly Emotion[] = [
   {
     id: 'ilo',
     label: 'Ilo',
+    feelingLabel: 'iloinen',
     emoji: '😊',
     houseTitle: 'Aurinkoinen niitty',
     accentColor: '#F59E0B',
@@ -21,6 +22,7 @@ export const EMOTIONS: readonly Emotion[] = [
   {
     id: 'rakkaus',
     label: 'Rakkaus',
+    feelingLabel: 'lämmin',
     emoji: '🥰',
     houseTitle: 'Lämmin pesä',
     accentColor: '#EC4899',
@@ -31,6 +33,7 @@ export const EMOTIONS: readonly Emotion[] = [
   {
     id: 'viha',
     label: 'Viha',
+    feelingLabel: 'vihainen',
     emoji: '😠',
     houseTitle: 'Tulinen talo',
     accentColor: '#EF4444',
@@ -41,6 +44,7 @@ export const EMOTIONS: readonly Emotion[] = [
   {
     id: 'raivo',
     label: 'Raivo',
+    feelingLabel: 'raivostunut',
     emoji: '😡',
     houseTitle: 'Ukkonen ja tulivuori',
     accentColor: '#B91C1C',
@@ -51,6 +55,7 @@ export const EMOTIONS: readonly Emotion[] = [
   {
     id: 'arsytys',
     label: 'Ärsytys',
+    feelingLabel: 'ärsyyntynyt',
     emoji: '😤',
     houseTitle: 'Piikikäs kaktus',
     accentColor: '#F97316',
@@ -61,6 +66,7 @@ export const EMOTIONS: readonly Emotion[] = [
   {
     id: 'harmitus',
     label: 'Harmitus',
+    feelingLabel: 'harmistunut',
     emoji: '🥺',
     houseTitle: 'Sadepilvi ja lätäkkö',
     accentColor: '#0EA5E9',
@@ -71,6 +77,7 @@ export const EMOTIONS: readonly Emotion[] = [
   {
     id: 'pettymys',
     label: 'Pettymys',
+    feelingLabel: 'pettynyt',
     emoji: '😞',
     houseTitle: 'Tyhjä ilmapallo',
     accentColor: '#64748B',
@@ -81,6 +88,7 @@ export const EMOTIONS: readonly Emotion[] = [
   {
     id: 'suru',
     label: 'Suru',
+    feelingLabel: 'surullinen',
     emoji: '😢',
     houseTitle: 'Sininen sadetalo',
     accentColor: '#3B82F6',
@@ -91,6 +99,7 @@ export const EMOTIONS: readonly Emotion[] = [
   {
     id: 'pelko',
     label: 'Pelko',
+    feelingLabel: 'pelokas',
     emoji: '😨',
     houseTitle: 'Pimeä luola',
     accentColor: '#8B5CF6',
@@ -101,6 +110,7 @@ export const EMOTIONS: readonly Emotion[] = [
   {
     id: 'ahdistus',
     label: 'Ahdistus',
+    feelingLabel: 'ahdistunut',
     emoji: '😰',
     houseTitle: 'Heiluva silta',
     accentColor: '#6366F1',
@@ -111,6 +121,7 @@ export const EMOTIONS: readonly Emotion[] = [
   {
     id: 'hapea',
     label: 'Häpeä',
+    feelingLabel: 'häpeissään',
     emoji: '😳',
     houseTitle: 'Piilopensas',
     accentColor: '#E11D48',
@@ -127,14 +138,21 @@ export const CONFLICT_EMOTIONS: readonly Emotion[] = EMOTIONS.filter(
 export const SCENARIOS: readonly Scenario[] = [
   {
     id: 'tower',
-    title: 'Kaatunut torni',
+    title: 'Kaatunut palikkatorni',
     sticker: '🏰 Tornimestari',
     situation:
-      'Hahmo B juoksi pallon perässä. Hän kaatoi vahingossa tornin, jonka Hahmo A rakensi. Palikat levisivät lattialle.',
+      'Hahmo A rakensi pitkään korkeaa palikkatornia lattialle. Hahmo B juoksi hakemaan palloa, kompastui ja kaatoi tornin vahingossa. Kaikki palikat levisivät ympäriinsä.',
     maskShout: '«Sinä rikoit sen tahallasi! Mene pois!»',
     trueEmotion: 'harmitus',
-    observationChip: 'Näen, että torni kaatui.',
-    toxicChip: 'Oma vika! Miksi rakensit tähän?',
+    primaryEmotions: ['harmitus', 'pettymys'],
+    secondaryEmotions: ['viha', 'suru', 'arsytys'],
+    emotionReason: 'hän rakensi tornia kauan ja se hajosi yhtäkkiä',
+    primaryFeedback:
+      'Hienoa! Vaikka hän huusi, häntä harmittaa tosi paljon, koska hän näki paljon vaivaa tornin eteen.',
+    gentleGuidance:
+      'Vaikka hän huutaa kovaa, hän ei halua satuttaa. Hänelle tuli paha mieli, koska kauan rakennettu torni meni rikki. Kokeile toista tunnetta!',
+    observationChip: 'Näen, että sinun tornisi kaatui.',
+    toxicChip: 'Oma vika! Miksi rakensit keskelle lattiaa?',
     needOptions: [
       'rakensin tornia kauan ja se oli minulle tärkeä',
       'halusin syödä jäätelöä',
@@ -147,11 +165,18 @@ export const SCENARIOS: readonly Scenario[] = [
     title: 'Ei päässyt peliin',
     sticker: '⚽ Pelikaveri',
     situation:
-      'Välitunnilla pelataan palloa. Muut sanovat: «Et mahdu peliin, Hahmo A.»',
-    maskShout: '«Ihan sama! Teidän peli on tylsä!»',
+      'Välitunnilla pelataan pihalla jalkapalloa. Hahmo A juoksee kentälle kysymään mukaan, mutta joukkueet ovat jo täynnä ja muut huikkaavat: «Et mahdu nyt peliin, Hahmo A.»',
+    maskShout: '«Ihan sama! Teidän peli on ihan tyhmä!»',
     trueEmotion: 'suru',
-    observationChip: 'Jäit pois pelistä.',
-    toxicChip: 'Älä valita! Leiki yksin!',
+    primaryEmotions: ['suru', 'pettymys'],
+    secondaryEmotions: ['harmitus', 'viha', 'hapea'],
+    emotionReason: 'hän luuli, ettei kukaan halua leikkiä hänen kanssaan',
+    primaryFeedback:
+      'Hienoa! Vaikka hän sanoi pelin olevan tyhmä, hän on oikeasti surullinen, koska hän jäi yksin pelin ulkopuolelle.',
+    gentleGuidance:
+      'Vaikka hän huutaa, hän ei ole vain vihainen. Hänelle tuli paha mieli, koska hän luuli, ettei kukaan halua leikkiä hänen kanssaan. Kokeile toista tunnetta!',
+    observationChip: 'Huomasin, että jäit pois pelistä.',
+    toxicChip: 'Älä valita! Mene leikkimään yksin!',
     needOptions: [
       'kengännauhani aukesi',
       'halusin pelata yhdessä muiden kanssa',
@@ -164,14 +189,21 @@ export const SCENARIOS: readonly Scenario[] = [
     title: 'Märkä piirustus',
     sticker: '🎨 Piirustuksen suojelija',
     situation:
-      'Hahmo B näytti kuvaa. Hän kaatoi vahingossa vettä kuvalle, jonka Hahmo A piirsi.',
-    maskShout: '«Katso eteesi! Pilasit kaiken!»',
+      'Kuvataidetunnilla Hahmo A maalasi huolellisesti kuvaa koirastaan. Hahmo B kurotti pöydän yli hakemaan liimaa ja kaatoi vahingossa vesikupin suoraan kuvan päälle. Värit levisivät märälle paperille.',
+    maskShout: '«Katso eteesi! Pilasit minun kuvani!»',
     trueEmotion: 'viha',
-    observationChip: 'Piirustuksesi kastui.',
+    primaryEmotions: ['viha', 'harmitus'],
+    secondaryEmotions: ['raivo', 'suru', 'pettymys', 'arsytys'],
+    emotionReason: 'hänen tärkeä piirustuksensa kastui ja meni pilalle',
+    primaryFeedback:
+      'Hienoa! On ymmärrettävää, että hän suuttui, kun tärkeä ja pitkään tehty piirustus kastui.',
+    gentleGuidance:
+      'Katso hänen ilmettään. Häntä suututtaa ja harmittaa kovasti, koska tärkeä piirustus kastui vahingossa. Kokeile toista tunnetta!',
+    observationChip: 'Näen, että piirustuksesi kastui.',
     toxicChip: 'Se on vain paperi. Piirrä uusi!',
     needOptions: [
       'pidän vihreistä omenoista',
-      'kohta soi kello',
+      'kohta soi välituntikello',
       'tämä piirustus oli minulle tosi tärkeä',
     ],
     correctNeed: 2,
@@ -181,30 +213,46 @@ export const SCENARIOS: readonly Scenario[] = [
     title: 'Salaisuus kerrottiin',
     sticker: '🤫 Luotettava ystävä',
     situation:
-      'Hahmo A kertoi salaisuuden. Hahmo B kertoi sen muille luokassa.',
-    maskShout: '«En puhu sinulle enää!»',
+      'Hahmo A kertoi välitunnilla Hahmo B:lle nolon salaisuuden ja pyysi, ettei sitä kerrota kenellekään. Ruokajonossa Hahmo B kuitenkin kertoi asian nauraen muille luokkakavereille.',
+    maskShout: '«En puhu sinulle enää koskaan!»',
     trueEmotion: 'hapea',
-    observationChip: 'Muut kuulivat sinun salaisuuden.',
-    toxicChip: 'Älä välitä. Kaikki unohtavat sen!',
+    primaryEmotions: ['hapea', 'harmitus'],
+    secondaryEmotions: ['suru', 'viha', 'pettymys'],
+    emotionReason:
+      'muut kuulivat hänen salaisuutensa ja hän pelkää, että hänelle nauretaan',
+    primaryFeedback:
+      'Hienoa! Häntä nolottaa ja hävettää, koska salaisuus oli tarkoitettu vain luotettavalle ystävälle.',
+    gentleGuidance:
+      'Katso hänen punaisia poskiaan. Hän pelkää, että muut nauravat hänelle, kun salaisuus kerrottiin eteenpäin. Kokeile toista tunnetta!',
+    observationChip: 'Muut kuulivat salaisuuden, jonka kerroit minulle.',
+    toxicChip: 'Älä välitä! Kaikki unohtavat sen kohta!',
     needOptions: [
       'haluan ajaa pyörällä',
-      'haluan luottaa ystävään',
+      'haluan luottaa ystävään ja pitää salaisuuteni omana',
       'tänään on tiistai',
     ],
     correctNeed: 1,
   },
   {
     id: 'ball',
-    title: 'Riita pallosta',
+    title: 'Riita viimeisestä pallosta',
     sticker: '🤝 Sovun mestari',
     situation:
-      'Molemmat hahmot ottivat saman pallon. Muita palloja ei ole.',
-    maskShout: '«Päästä irti! Se on minun!»',
+      'Välituntikello soi ja kaikki juoksevat pihalle. Välinekopissa on jäljellä enää yksi jalkapallo. Hahmo A ja Hahmo B tarttuvat palloon samaan aikaan ja vetävät sitä kumpikin omaan suuntaansa.',
+    maskShout: '«Päästä irti! Minä otin sen ensin!»',
     trueEmotion: 'pelko',
-    observationChip: 'Pidämme molemmat kiinni pallosta.',
-    toxicChip: 'Anna tänne! Minä otin ensin!',
+    primaryEmotions: ['pelko', 'harmitus'],
+    secondaryEmotions: ['viha', 'pettymys', 'ahdistus', 'arsytys'],
+    emotionReason:
+      'hän pelkää, ettei saa palloa eikä ehdi pelata välitunnilla ollenkaan',
+    primaryFeedback:
+      'Hienoa! Vaikka hän vetää palloa kovaa, hän pelkää jäävänsä ilman pelivuoroa, koska palloja on vain yksi.',
+    gentleGuidance:
+      'Mieti, miksi hän pitää pallosta niin tiukasti kiinni. Hän huolehtii, ettei ehdi leikkiä ollenkaan välitunnilla. Kokeile toista tunnetta!',
+    observationChip: 'Pidämme molemmat kiinni samasta pallosta.',
+    toxicChip: 'Anna tänne! Minä olin kopilla ensin!',
     needOptions: [
-      'pelkäsin, että en ehdi pelata ollenkaan',
+      'pelkäsin, että en ehdi pelata välitunnilla ollenkaan',
       'pallo on sininen',
       'tänään syödään keittoa',
     ],
@@ -212,16 +260,23 @@ export const SCENARIOS: readonly Scenario[] = [
   },
   {
     id: 'trip',
-    title: 'Retki peruttiin',
+    title: 'Metsäretki peruttiin',
     sticker: '🌧️ Retkitoive',
     situation:
-      'Luokka oli lähdössä retkelle. Alkoi sataa kovasti. Retki peruttiin.',
-    maskShout: '«Tämä päivä on ihan tyhmä!»',
+      'Luokka oli pakannut eväät reppuun ja odottanut metsäretkeä koko viikon. Juuri ennen lähtöä alkoi kaatosade ja ukkonen, joten opettaja kertoi, että retki perutaan.',
+    maskShout: '«Tämä päivä on ihan pilalla! En tee mitään!»',
     trueEmotion: 'pettymys',
-    observationChip: 'Retki jäi väliin sateen takia.',
-    toxicChip: 'Älä narise, huomenna on tavallinen päivä!',
+    primaryEmotions: ['pettymys', 'suru'],
+    secondaryEmotions: ['harmitus', 'viha', 'arsytys'],
+    emotionReason: 'hän oli odottanut retkeä koko viikon eikä sinne päästykään',
+    primaryFeedback:
+      'Hienoa! Hän on tosi pettynyt, koska hän oli pakannut eväät ja odottanut retkeä kovasti.',
+    gentleGuidance:
+      'Katso hänen alaspäin kääntynyttä katsettaan. Kun kiva suunnitelma peruuntuu viime hetkellä, mieli menee matalaksi. Kokeile toista tunnetta!',
+    observationChip: 'Retki jäi väliin sateen takia, vaikka odotit sitä.',
+    toxicChip: 'Älä narise, huomenna on tavallinen koulupäivä!',
     needOptions: [
-      'olin odottanut retkeä tosi kauan',
+      'olin odottanut retkeä ja eväiden syömistä tosi kauan',
       'minulla on siniset sukat',
       'kello on jo kaksi',
     ],
@@ -229,17 +284,25 @@ export const SCENARIOS: readonly Scenario[] = [
   },
   {
     id: 'board',
-    title: 'Esitys taululla',
+    title: 'Esitys luokan edessä',
     sticker: '🦋 Rohkea esiintyjä',
     situation:
-      'Seuraavana taulun eteen menee Hahmo A. Kädet tärisevät ja vatsassa kiertää.',
-    maskShout: '«En varmasti mene! Tee sinä se!»',
+      'Äidinkielen tunnilla oppilaat lukevat oman tarinansa vuorotellen luokan edessä. Seuraavaksi on Hahmo A:n vuoro. Hänen kätensä hikoavat ja vatsassa tuntuu jännältä.',
+    maskShout: '«En varmasti mene taululle! Lue sinä minun puolestani!»',
     trueEmotion: 'ahdistus',
-    observationChip: 'Sinua jännittää mennä luokan eteen.',
-    toxicChip: 'Mikä sinua vaivaa? Se on helppoa!',
+    primaryEmotions: ['ahdistus', 'pelko'],
+    secondaryEmotions: ['hapea', 'harmitus', 'viha'],
+    emotionReason:
+      'häntä jännittää lukea koko luokan edessä ja hän pelkää tekevänsä virheen',
+    primaryFeedback:
+      'Hienoa! Vaikka hän kieltäytyy tiukasti, häntä oikeasti jännittää ja ahdistaa esiintyminen muiden edessä.',
+    gentleGuidance:
+      'Vaikka hän vastaa kiukkuisesti, hän ei halua olla ilkeä. Häntä jännittää kovasti mennä koko luokan eteen. Kokeile toista tunnetta!',
+    observationChip: 'Huomaan, että sinua jännittää mennä luokan eteen.',
+    toxicChip: 'Mikä sinua vaivaa? Lukeminenhan on helppoa!',
     needOptions: [
       'pidän piirtämisestä',
-      'haluan tehdä oikein ja pelkään virheitä',
+      'minua jännittää ja pelkään tekeväni virheen',
       'koulussa on tänään puuroa',
     ],
     correctNeed: 1,
@@ -249,15 +312,23 @@ export const SCENARIOS: readonly Scenario[] = [
     title: 'Kynän naputus',
     sticker: '✏️ Työrauhan vartija',
     situation:
-      'Hahmo B naputtaa kynää pöytään koko ajan. Hahmo A yrittää piirtää rauhassa.',
-    maskShout: '«Lopeta heti tai heitän kynäsi pois!»',
+      'Hahmo A yrittää piirtää tarkkaa karttaa hiljaisen työskentelyn aikana. Vieressä istuva Hahmo B naputtaa kynää pöytään koko ajan kovalla äänellä, vaikka Hahmo A on jo pyytänyt lopettamaan.',
+    maskShout: '«Lopeta heti tai heitän kynäsi roskiin!»',
     trueEmotion: 'arsytys',
-    observationChip: 'Kynästä kuuluu kova ääni koko ajan.',
-    toxicChip: 'Kestä se! Saan tehdä mitä haluan!',
+    primaryEmotions: ['arsytys', 'viha'],
+    secondaryEmotions: ['raivo', 'harmitus', 'ahdistus'],
+    emotionReason:
+      'jatkuva naputus häiritsee eikä hän pysty keskittymään omaan työhönsä',
+    primaryFeedback:
+      'Hienoa! Jatkuva ääni kesken keskittymisen ärsyttää ja kiristää mieltä.',
+    gentleGuidance:
+      'Katso hänen kireää ilmettään. Jatkuva kynän naputus häiritsee häntä niin paljon, ettei hän saa piirrettyä rauhassa. Kokeile toista tunnetta!',
+    observationChip: 'Kynästä kuuluu kova ääni koko ajan, kun yrität piirtää.',
+    toxicChip: 'Kestä se! Minä saan naputtaa, jos haluan!',
     needOptions: [
       'pidän talvesta',
       'pöytä on ruskea',
-      'haluan keskittyä ja piirtää rauhassa',
+      'haluan työrauhan ja piirtää rauhassa',
     ],
     correctNeed: 2,
   },

@@ -2,12 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   advanceMirilka,
-  applyPhraseChip,
+  advanceStoryStep,
   createInitialState,
   evaluateAnswerNeed,
   evaluateDetectorEmotion,
+  evaluatePhraseChips,
   formatStorySituation,
   getBodyDataState,
+  getStorySceneEmotions,
   goBackMirilka,
   openCustomConflictScreen,
   openHouseScreen,
@@ -17,7 +19,6 @@ import {
   pickMirilkaEmotion,
   pickMirilkaNowEmotion,
   sanitizeStickerIds,
-  selectAnswerEmotion,
   selectCharacterSlot,
   setMirilkaCustomAgreement,
   setMirilkaNeed,
@@ -26,6 +27,7 @@ import {
   startSetupMode,
   toggleMirilkaAgreement,
   toggleMirilkaSpoken,
+  togglePhraseChipSelection,
 } from './rules';
 import { CHARACTERS, EMOTIONS, SCENARIOS } from './data';
 import {
@@ -95,21 +97,62 @@ test('selectCharacterSlot prevents duplicate characters by swapping slots', () =
   assert.equal(state.charAId, 'fox');
 });
 
-test('Story Step 1 detects true emotion and rejects wrong emotions including new scenarios', () => {
-  let state = startScenarioAt(createInitialState(), 0); // tower -> harmitus
-  state = pickDetectorEmotion(state, 'viha');
-  const wrong = evaluateDetectorEmotion(state);
-  assert.equal(wrong.outcome, 'error');
-  assert.equal(wrong.nextState.step, 1);
-  assert.ok(wrong.nextState.feedbackHint);
+test('Story Step 1 supports non-binary primary & secondary emotions and keeps sceneEmotion static until confirmed', () => {
+  let state = startScenarioAt(createInitialState(), 0); // tower -> primary: harmitus, pettymys; secondary: viha, suru, arsytys
+  assert.equal(state.selectedEmotionA, null);
+  assert.equal(getStorySceneEmotions(state).sceneEmotionA, 'harmitus');
 
-  state = pickDetectorEmotion(wrong.nextState, 'harmitus');
-  const right = evaluateDetectorEmotion(state);
+  // Selecting an unrelated emotion NEVER changes scene expression and gives warm selkokieli guidance (never "Väärin!" or "kuori")
+  state = pickDetectorEmotion(state, 'hapea');
+  assert.equal(state.selectedEmotionA, 'hapea');
+  assert.equal(getStorySceneEmotions(state).sceneEmotionA, 'harmitus');
+
+  const nudge = evaluateDetectorEmotion(state);
+  assert.equal(nudge.outcome, 'hint');
+  assert.equal(nudge.nextState.step, 1);
+  assert.equal(nudge.nextState.step1Confirmed, false);
+  assert.equal(nudge.nextState.feedbackTone, 'hint');
+  assert.equal(nudge.nextState.reactionTarget, 'none');
+  assert.ok(nudge.nextState.feedbackHint);
+  assert.ok(!nudge.nextState.feedbackHint.includes('Väärin'));
+  assert.ok(!nudge.nextState.feedbackHint.includes('kuori'));
+  assert.equal(getStorySceneEmotions(nudge.nextState).sceneEmotionA, 'harmitus');
+
+  // Selecting a logical secondary emotion (viha) validates the child's insight and names the main emotion
+  const secondaryPicked = pickDetectorEmotion(nudge.nextState, 'viha');
+  assert.equal(getStorySceneEmotions(secondaryPicked).sceneEmotionA, 'harmitus');
+  const secondaryRes = evaluateDetectorEmotion(secondaryPicked);
+  assert.equal(secondaryRes.outcome, 'secondary');
+  assert.equal(secondaryRes.nextState.step1Confirmed, true);
+  assert.equal(secondaryRes.nextState.feedbackTone, 'secondary');
+  assert.equal(secondaryRes.nextState.reactionTarget, 'charA');
+  assert.ok(
+    secondaryRes.nextState.feedbackHint?.startsWith(
+      'Hyvä huomio! Hahmosta voi tuntua myös siltä.'
+    )
+  );
+  assert.equal(getStorySceneEmotions(secondaryRes.nextState).sceneEmotionA, 'rakkaus');
+
+  // Selecting a primary emotion (pettymys or harmitus) succeeds and reacts ONLY AFTER confirmation
+  let primaryState = startScenarioAt(createInitialState(), 0);
+  primaryState = pickDetectorEmotion(primaryState, 'pettymys');
+  assert.equal(getStorySceneEmotions(primaryState).sceneEmotionA, 'harmitus');
+
+  const right = evaluateDetectorEmotion(primaryState);
   assert.equal(right.outcome, 'success');
-  assert.equal(right.nextState.step, 2);
-  assert.equal(right.nextState.feedbackHint, null);
+  assert.equal(right.nextState.step, 1);
+  assert.equal(right.nextState.step1Confirmed, true);
+  assert.equal(right.nextState.feedbackTone, 'success');
+  assert.equal(right.nextState.reactionTarget, 'charA');
+  assert.ok(right.nextState.feedbackHint);
+  assert.equal(getStorySceneEmotions(right.nextState).sceneEmotionA, 'rakkaus');
 
-  // Verify new scenarios: trip (pettymys), board (ahdistus), pen (arsytys)
+  // Pressing Jatka advances cleanly to Step 2
+  const step2 = advanceStoryStep(right.nextState);
+  assert.equal(step2.step, 2);
+  assert.equal(step2.feedbackHint, null);
+
+  // Verify scenarios: trip (pettymys), board (ahdistus), pen (arsytys)
   let trip = startScenarioAt(createInitialState(), 5);
   trip = pickDetectorEmotion(trip, 'pettymys');
   assert.equal(evaluateDetectorEmotion(trip).outcome, 'success');
@@ -123,49 +166,81 @@ test('Story Step 1 detects true emotion and rejects wrong emotions including new
   assert.equal(evaluateDetectorEmotion(pen).outcome, 'success');
 });
 
-test('Story Step 2 rejects toxic chip and advances when both observation and question chips are tapped', () => {
+test('Story Step 2 multiple mode toggles options, validates on check, and advances via Jatka', () => {
   let state = startScenarioAt(createInitialState(), 0);
   state = { ...state, step: 2 };
 
-  const toxic = applyPhraseChip(state, 'toxic');
-  assert.equal(toxic.outcome, 'error');
-  assert.equal(toxic.nextState.step, 2);
-  assert.equal(toxic.nextState.shakeTarget, 'stage');
+  // Empty check gives hint
+  assert.equal(evaluatePhraseChips(state).outcome, 'error');
 
-  const obs = applyPhraseChip(toxic.nextState, 'obs');
-  assert.equal(obs.outcome, 'tap');
-  assert.equal(obs.nextState.builtObs, true);
-  assert.equal(obs.nextState.step, 2);
+  // Selecting toxic + obs fails with gentle hint
+  state = togglePhraseChipSelection(state, 'obs');
+  state = togglePhraseChipSelection(state, 'toxic');
+  const toxicRes = evaluatePhraseChips(state);
+  assert.equal(toxicRes.outcome, 'error');
+  assert.equal(toxicRes.nextState.step2Confirmed, false);
+  assert.equal(toxicRes.nextState.shakeTarget, 'stage');
 
-  const done = applyPhraseChip(obs.nextState, 'question');
-  assert.equal(done.outcome, 'complete');
+  // Deselecting toxic leaves only obs -> incomplete hint
+  state = togglePhraseChipSelection(toxicRes.nextState, 'toxic');
+  assert.deepEqual(state.selectedStep2Chips, ['obs']);
+  const partialRes = evaluatePhraseChips(state);
+  assert.equal(partialRes.outcome, 'error');
+  assert.equal(partialRes.nextState.step2Confirmed, false);
+
+  // Adding question and checking confirms Step 2 without skipping straight away
+  state = togglePhraseChipSelection(partialRes.nextState, 'question');
+  const done = evaluatePhraseChips(state);
+  assert.equal(done.outcome, 'success');
+  assert.equal(done.nextState.step, 2);
+  assert.equal(done.nextState.step2Confirmed, true);
+  assert.equal(done.nextState.builtObs, true);
   assert.equal(done.nextState.builtQuestion, true);
-  assert.equal(done.nextState.step, 3);
+  assert.equal(done.nextState.reactionTarget, 'charA');
+
+  const step3 = advanceStoryStep(done.nextState);
+  assert.equal(step3.step, 3);
 });
 
-test('Story Step 3 validates correct need and unlocks sticker exactly once', () => {
+test('Story Step 3 single mode immediately confirms on right answer, unlocks sticker once, and advances via Jatka', () => {
   let state = startScenarioAt(createInitialState(), 1); // game -> correctNeed: 1
   state = { ...state, step: 3 };
-  state = selectAnswerEmotion(state, 'suru');
 
+  // Wrong answer shows gentle hint and lets player try again
   const wrong = evaluateAnswerNeed(state, 0);
   assert.equal(wrong.outcome, 'error');
   assert.equal(wrong.newlyUnlocked, false);
+  assert.equal(wrong.nextState.step3Confirmed, false);
+  assert.equal(wrong.nextState.wrongNeedIdx, 0);
   assert.equal(wrong.nextState.step, 3);
 
+  // First click on right answer immediately confirms and activates Jatka without clicking others
   const right = evaluateAnswerNeed(wrong.nextState, 1);
   assert.equal(right.outcome, 'success');
   assert.equal(right.newlyUnlocked, true);
-  assert.equal(right.nextState.step, 4);
+  assert.equal(right.nextState.step, 3);
+  assert.equal(right.nextState.step3Confirmed, true);
+  assert.equal(right.nextState.chosenNeed, 1);
+  assert.equal(right.nextState.feedbackTone, 'success');
+  assert.equal(right.nextState.reactionTarget, 'both');
   assert.deepEqual(right.nextState.unlockedStickers, ['game']);
-  assert.equal(getBodyDataState(right.nextState), 'victory');
+  assert.equal(getStorySceneEmotions(right.nextState).sceneEmotionA, 'ilo');
+  assert.equal(getStorySceneEmotions(right.nextState).sceneEmotionB, 'ilo');
 
-  const repeat = evaluateAnswerNeed({ ...right.nextState, step: 3 }, 1);
+  const victory = advanceStoryStep(right.nextState);
+  assert.equal(victory.step, 4);
+  assert.equal(getBodyDataState(victory), 'victory');
+
+  // Replaying scenario does not duplicate unlocked sticker
+  const repeat = evaluateAnswerNeed(
+    { ...victory, step: 3, step3Confirmed: false, chosenNeed: null },
+    1
+  );
   assert.equal(repeat.newlyUnlocked, false);
   assert.deepEqual(repeat.nextState.unlockedStickers, ['game']);
 });
 
-test('All 8 scenarios have valid correctNeed index, unique ids, and valid trueEmotion', () => {
+test('All 8 scenarios have valid primary/secondary emotions, selkokieli guidance, and valid correctNeed', () => {
   assert.equal(SCENARIOS.length, 8);
   const ids = new Set<string>();
   const emoIds = new Set(EMOTIONS.map((e) => e.id));
@@ -173,6 +248,17 @@ test('All 8 scenarios have valid correctNeed index, unique ids, and valid trueEm
     assert.ok(!ids.has(sc.id));
     ids.add(sc.id);
     assert.ok(emoIds.has(sc.trueEmotion));
+    assert.ok(sc.primaryEmotions.includes(sc.trueEmotion));
+    assert.ok(sc.primaryEmotions.length >= 1 && sc.primaryEmotions.length <= 2);
+    assert.ok(sc.secondaryEmotions.length >= 2);
+    for (const emo of [...sc.primaryEmotions, ...sc.secondaryEmotions]) {
+      assert.ok(emoIds.has(emo));
+    }
+    assert.ok(sc.emotionReason.length > 0);
+    assert.ok(sc.primaryFeedback.length > 0);
+    assert.ok(sc.gentleGuidance.length > 0);
+    assert.ok(!sc.gentleGuidance.includes('kuori'));
+    assert.ok(!sc.gentleGuidance.includes('Väärin'));
     assert.ok(sc.correctNeed >= 0 && sc.correctNeed < sc.needOptions.length);
   }
   assert.equal(sanitizeStickerIds(SCENARIOS.map((s) => s.id)).length, 8);

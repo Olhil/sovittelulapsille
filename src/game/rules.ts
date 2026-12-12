@@ -6,6 +6,7 @@ import type {
   EmotionId,
   GameMode,
   GameState,
+  PhraseChipId,
   Scenario,
 } from './types';
 
@@ -21,14 +22,21 @@ export function createInitialState(
     charBId: 'bear',
     scenarioIndex: 0,
     step: 1,
-    selectedEmotionA: 'viha',
+    selectedEmotionA: null,
+    step1Confirmed: false,
+    selectedStep2Chips: [],
+    step2Confirmed: false,
     builtObs: false,
     builtQuestion: false,
     chosenAnswerEmo: null,
     chosenNeed: null,
+    wrongNeedIdx: null,
+    step3Confirmed: false,
     unlockedStickers: validStickers,
     feedbackHint: null,
+    feedbackTone: 'none',
     shakeTarget: 'none',
+    reactionTarget: 'none',
     mirilkaStep: 1,
     p1Story: '',
     p2Story: '',
@@ -205,94 +213,212 @@ export function startScenarioAt(state: GameState, idx: number): GameState {
     mode: 'story',
     scenarioIndex: normalized,
     step: 1,
-    selectedEmotionA: 'viha',
+    selectedEmotionA: null,
+    step1Confirmed: false,
+    selectedStep2Chips: [],
+    step2Confirmed: false,
     builtObs: false,
     builtQuestion: false,
     chosenAnswerEmo: null,
     chosenNeed: null,
+    wrongNeedIdx: null,
+    step3Confirmed: false,
     feedbackHint: null,
+    feedbackTone: 'none',
     shakeTarget: 'none',
+    reactionTarget: 'none',
   };
 }
 
+/**
+ * Computes the static scene emotions shown on stage characters.
+ * Strictly decoupled from uncommitted user selections (`selectedEmotionA`)
+ * so the character's expression only reacts AFTER confirmation.
+ */
+export function getStorySceneEmotions(state: GameState): {
+  sceneEmotionA: EmotionId;
+  sceneEmotionB: EmotionId;
+} {
+  const sc = getScenario(state.scenarioIndex);
+  if (state.step === 4) {
+    return { sceneEmotionA: 'ilo', sceneEmotionB: 'ilo' };
+  }
+  if (state.step === 3 && state.step3Confirmed) {
+    return { sceneEmotionA: 'ilo', sceneEmotionB: 'ilo' };
+  }
+  if (
+    (state.step === 1 && state.step1Confirmed) ||
+    (state.step === 2 && state.step2Confirmed)
+  ) {
+    return { sceneEmotionA: 'rakkaus', sceneEmotionB: 'pelko' };
+  }
+  return { sceneEmotionA: sc.trueEmotion, sceneEmotionB: 'pelko' };
+}
+
 export function pickDetectorEmotion(state: GameState, emoId: EmotionId): GameState {
-  if (state.step !== 1) return state;
+  if (state.step !== 1 || state.step1Confirmed) return state;
   return {
     ...state,
     selectedEmotionA: emoId,
     feedbackHint: null,
+    feedbackTone: 'none',
     shakeTarget: 'none',
   };
 }
 
 export function evaluateDetectorEmotion(
   state: GameState
-): { nextState: GameState; outcome: 'success' | 'error' } {
-  const sc = getScenario(state.scenarioIndex);
-  if (state.selectedEmotionA === sc.trueEmotion) {
+): { nextState: GameState; outcome: 'success' | 'secondary' | 'hint' } {
+  if (state.step !== 1 || state.step1Confirmed) {
+    return { nextState: state, outcome: 'success' };
+  }
+  if (!state.selectedEmotionA) {
     return {
-      outcome: 'success',
+      outcome: 'hint',
       nextState: {
         ...state,
-        step: 2,
-        feedbackHint: null,
+        feedbackHint: 'Valitse ensin yksi tunne alapuolelta.',
+        feedbackTone: 'hint',
         shakeTarget: 'none',
       },
     };
   }
+
+  const sc = getScenario(state.scenarioIndex);
+  const mainEmo = getEmotion(sc.trueEmotion);
+
+  if (sc.primaryEmotions.includes(state.selectedEmotionA)) {
+    return {
+      outcome: 'success',
+      nextState: {
+        ...state,
+        step1Confirmed: true,
+        feedbackHint: sc.primaryFeedback,
+        feedbackTone: 'success',
+        shakeTarget: 'none',
+        reactionTarget: 'charA',
+      },
+    };
+  }
+
+  if (sc.secondaryEmotions.includes(state.selectedEmotionA)) {
+    return {
+      outcome: 'secondary',
+      nextState: {
+        ...state,
+        step1Confirmed: true,
+        feedbackHint: `Hyvä huomio! Hahmosta voi tuntua myös siltä. Tässä tilanteessa hän on kuitenkin erityisesti ${mainEmo.feelingLabel}, koska ${sc.emotionReason}.`,
+        feedbackTone: 'secondary',
+        shakeTarget: 'none',
+        reactionTarget: 'charA',
+      },
+    };
+  }
+
   return {
-    outcome: 'error',
+    outcome: 'hint',
     nextState: {
       ...state,
-      feedbackHint:
-        'Ei ihan! Huuto on vain kuori. Katso silmiä. Mikä tunne on sisällä?',
-      shakeTarget: 'charA',
+      feedbackHint: sc.gentleGuidance,
+      feedbackTone: 'hint',
+      shakeTarget: 'none',
+      reactionTarget: 'none',
     },
   };
 }
 
-export function applyPhraseChip(
+export function togglePhraseChipSelection(
   state: GameState,
-  chipType: 'obs' | 'question' | 'toxic'
-): { nextState: GameState; outcome: 'tap' | 'complete' | 'error' } {
-  if (state.step !== 2) {
-    return { nextState: state, outcome: 'tap' };
+  chipType: PhraseChipId
+): GameState {
+  if (state.step !== 2 || state.step2Confirmed) return state;
+  const exists = state.selectedStep2Chips.includes(chipType);
+  const selectedStep2Chips = exists
+    ? state.selectedStep2Chips.filter((c) => c !== chipType)
+    : [...state.selectedStep2Chips, chipType];
+
+  return {
+    ...state,
+    selectedStep2Chips,
+    feedbackHint: null,
+    feedbackTone: 'none',
+    shakeTarget: 'none',
+  };
+}
+
+export function evaluatePhraseChips(
+  state: GameState
+): { nextState: GameState; outcome: 'success' | 'error' } {
+  if (state.step !== 2 || state.step2Confirmed) {
+    return { nextState: state, outcome: 'success' };
   }
-  if (chipType === 'toxic') {
+
+  const selected = state.selectedStep2Chips;
+  const hasObs = selected.includes('obs');
+  const hasQuestion = selected.includes('question');
+  const hasToxic = selected.includes('toxic');
+
+  if (selected.length === 0) {
+    return {
+      outcome: 'error',
+      nextState: {
+        ...state,
+        feedbackHint: 'Valitse kaikki sopivat vaihtoehdot ennen tarkistusta.',
+        feedbackTone: 'hint',
+        shakeTarget: 'none',
+      },
+    };
+  }
+
+  if (hasToxic) {
     return {
       outcome: 'error',
       nextState: {
         ...state,
         feedbackHint:
-          'Hups! Syyttely tekee mielen pahemmaksi. Kysy mieluummin tunteista.',
+          'Syyttely tekee kaverille pahemman mielen. Poista syyttävä lause ja valitse rauhalliset sanat.',
+        feedbackTone: 'hint',
         shakeTarget: 'stage',
       },
     };
   }
 
-  const builtObs = chipType === 'obs' ? true : state.builtObs;
-  const builtQuestion = chipType === 'question' ? true : state.builtQuestion;
-  const completed = builtObs && builtQuestion;
+  if (!hasObs || !hasQuestion) {
+    return {
+      outcome: 'error',
+      nextState: {
+        ...state,
+        feedbackHint:
+          'Hyvä alku! Valitse kaikki sopivat vaihtoehdot — vielä yksi rauhallinen lause puuttuu.',
+        feedbackTone: 'hint',
+        shakeTarget: 'none',
+      },
+    };
+  }
 
   return {
-    outcome: completed ? 'complete' : 'tap',
+    outcome: 'success',
     nextState: {
       ...state,
-      builtObs,
-      builtQuestion,
-      feedbackHint: null,
+      step2Confirmed: true,
+      builtObs: true,
+      builtQuestion: true,
+      feedbackHint:
+        'Hienoa! Kun kerrot rauhallisesti, mitä huomasit, ja kysyt kaverin tunteesta, hän uskaltaa puhua.',
+      feedbackTone: 'success',
       shakeTarget: 'none',
-      step: completed ? 3 : 2,
+      reactionTarget: 'charA',
     },
   };
 }
 
 export function selectAnswerEmotion(state: GameState, emoId: EmotionId): GameState {
-  if (state.step !== 3) return state;
+  if (state.step !== 3 || state.step3Confirmed) return state;
   return {
     ...state,
     chosenAnswerEmo: emoId,
     feedbackHint: null,
+    feedbackTone: 'none',
     shakeTarget: 'none',
   };
 }
@@ -301,6 +427,10 @@ export function evaluateAnswerNeed(
   state: GameState,
   needIdx: number
 ): { nextState: GameState; outcome: 'success' | 'error'; newlyUnlocked: boolean } {
+  if (state.step !== 3 || state.step3Confirmed) {
+    return { nextState: state, outcome: 'success', newlyUnlocked: false };
+  }
+
   const sc = getScenario(state.scenarioIndex);
   if (needIdx === sc.correctNeed) {
     const alreadyUnlocked = state.unlockedStickers.includes(sc.id);
@@ -313,11 +443,16 @@ export function evaluateAnswerNeed(
       newlyUnlocked: !alreadyUnlocked,
       nextState: {
         ...state,
+        chosenAnswerEmo: sc.trueEmotion,
         chosenNeed: needIdx,
+        wrongNeedIdx: null,
+        step3Confirmed: true,
         unlockedStickers,
-        step: 4,
-        feedbackHint: null,
+        feedbackHint:
+          'Hienoa! Kun kerromme syyn rauhallisesti, kaveri ymmärtää meitä ja voimme sopia.',
+        feedbackTone: 'success',
         shakeTarget: 'none',
+        reactionTarget: 'both',
       },
     };
   }
@@ -327,10 +462,50 @@ export function evaluateAnswerNeed(
     newlyUnlocked: false,
     nextState: {
       ...state,
-      feedbackHint: 'Mieti vielä. Miksi hahmolla tuli paha mieli?',
-      shakeTarget: 'charA',
+      wrongNeedIdx: needIdx,
+      feedbackHint:
+        'Hyvä yritys! Mieti vielä, mitä tarinassa tapahtui ja miksi hahmolle tuli paha mieli.',
+      feedbackTone: 'hint',
+      shakeTarget: 'none',
+      reactionTarget: 'none',
     },
   };
+}
+
+export function advanceStoryStep(state: GameState): GameState {
+  const sc = getScenario(state.scenarioIndex);
+  if (state.step === 1 && state.step1Confirmed) {
+    return {
+      ...state,
+      step: 2,
+      feedbackHint: null,
+      feedbackTone: 'none',
+      shakeTarget: 'none',
+      reactionTarget: 'none',
+    };
+  }
+  if (state.step === 2 && state.step2Confirmed) {
+    return {
+      ...state,
+      step: 3,
+      chosenAnswerEmo: sc.trueEmotion,
+      feedbackHint: null,
+      feedbackTone: 'none',
+      shakeTarget: 'none',
+      reactionTarget: 'none',
+    };
+  }
+  if (state.step === 3 && state.step3Confirmed) {
+    return {
+      ...state,
+      step: 4,
+      feedbackHint: null,
+      feedbackTone: 'none',
+      shakeTarget: 'none',
+      reactionTarget: 'none',
+    };
+  }
+  return state;
 }
 
 export function setMirilkaStory(

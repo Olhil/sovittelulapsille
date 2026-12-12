@@ -25,7 +25,9 @@ export type GameScreen =
   | 'house';
 export type StoryStep = 1 | 2 | 3 | 4;
 export type MirilkaStep = 1 | 2 | 3 | 4 | 5;
-export type LegalTab = 'tos' | 'privacy' | 'copyright' | 'disclaimer';
+export type QuizMode = 'single' | 'multiple';
+export type PhraseChipId = 'obs' | 'question' | 'toxic';
+export type LegalTab = 'about' | 'privacy' | 'tos' | 'copyright' | 'disclaimer';
 
 export interface CustomConflictDraft {
   myName: string;
@@ -53,6 +55,7 @@ export interface Character {
 export interface Emotion {
   id: EmotionId;
   label: string;
+  feelingLabel: string;
   emoji: string;
   houseTitle: string;
   accentColor: string;
@@ -68,6 +71,11 @@ export interface Scenario {
   situation: string;
   maskShout: string;
   trueEmotion: EmotionId;
+  primaryEmotions: readonly EmotionId[];
+  secondaryEmotions: readonly EmotionId[];
+  emotionReason: string;
+  primaryFeedback: string;
+  gentleGuidance: string;
   observationChip: string;
   toxicChip: string;
   needOptions: readonly string[];
@@ -81,14 +89,21 @@ export interface GameState {
   charBId: CharacterId;
   scenarioIndex: number;
   step: StoryStep;
-  selectedEmotionA: EmotionId;
+  selectedEmotionA: EmotionId | null;
+  step1Confirmed: boolean;
+  selectedStep2Chips: PhraseChipId[];
+  step2Confirmed: boolean;
   builtObs: boolean;
   builtQuestion: boolean;
   chosenAnswerEmo: EmotionId | null;
   chosenNeed: number | null;
+  wrongNeedIdx: number | null;
+  step3Confirmed: boolean;
   unlockedStickers: string[];
   feedbackHint: string | null;
+  feedbackTone: 'none' | 'success' | 'secondary' | 'hint';
   shakeTarget: 'none' | 'charA' | 'stage';
+  reactionTarget: 'none' | 'charA' | 'both';
   mirilkaStep: MirilkaStep;
   p1Story: string;
   p2Story: string;
