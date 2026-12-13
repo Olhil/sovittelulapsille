@@ -35,8 +35,12 @@ export interface CustomConflictDraft {
   whatHappened: string;
   myReaction: string;
   myEmotion: EmotionId;
+  myEmotions?: EmotionId[];
   otherEmotion: EmotionId | 'unknown';
+  otherEmotions?: EmotionId[];
   myNeed: string;
+  myNeeds?: string[];
+  customNeed?: string;
   nextStep: string;
 }
 
@@ -94,9 +98,6 @@ export interface GameState {
   step1Confirmed: boolean;
   selectedStep2Chips: PhraseChipId[];
   step2Confirmed: boolean;
-  builtObs: boolean;
-  builtQuestion: boolean;
-  chosenAnswerEmo: EmotionId | null;
   chosenNeed: number | null;
   wrongNeedIdx: number | null;
   step3Confirmed: boolean;
@@ -110,12 +111,18 @@ export interface GameState {
   p2Story: string;
   p1Spoken: boolean;
   p2Spoken: boolean;
-  p1Emo: EmotionId | null;
-  p2Emo: EmotionId | null;
-  p1NowEmo: EmotionId | null;
-  p2NowEmo: EmotionId | null;
-  p1Need: string;
-  p2Need: string;
+  p1Emos: EmotionId[];
+  p2Emos: EmotionId[];
+  p1NowEmos: EmotionId[];
+  p2NowEmos: EmotionId[];
+  p1Hardest: string[];
+  p2Hardest: string[];
+  p1CustomHardest: string;
+  p2CustomHardest: string;
+  p1Needs: string[];
+  p2Needs: string[];
+  p1CustomNeed: string;
+  p2CustomNeed: string;
   mirilkaAgreements: string[];
   mirilkaCustomAgreement: string;
   muted: boolean;

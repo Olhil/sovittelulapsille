@@ -1,6 +1,6 @@
 import type { EmotionId } from '../game/types';
 
-export type SoundType = 'tap' | 'error' | 'success';
+type SoundType = 'tap' | 'error' | 'success';
 
 let sharedAudioCtx: AudioContext | null = null;
 

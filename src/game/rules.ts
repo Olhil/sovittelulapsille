@@ -26,9 +26,6 @@ export function createInitialState(
     step1Confirmed: false,
     selectedStep2Chips: [],
     step2Confirmed: false,
-    builtObs: false,
-    builtQuestion: false,
-    chosenAnswerEmo: null,
     chosenNeed: null,
     wrongNeedIdx: null,
     step3Confirmed: false,
@@ -42,12 +39,18 @@ export function createInitialState(
     p2Story: '',
     p1Spoken: false,
     p2Spoken: false,
-    p1Emo: null,
-    p2Emo: null,
-    p1NowEmo: null,
-    p2NowEmo: null,
-    p1Need: '',
-    p2Need: '',
+    p1Emos: [],
+    p2Emos: [],
+    p1NowEmos: [],
+    p2NowEmos: [],
+    p1Hardest: [],
+    p2Hardest: [],
+    p1CustomHardest: '',
+    p2CustomHardest: '',
+    p1Needs: [],
+    p2Needs: [],
+    p1CustomNeed: '',
+    p2CustomNeed: '',
     mirilkaAgreements: [],
     mirilkaCustomAgreement: '',
     muted: Boolean(options.muted),
@@ -192,12 +195,18 @@ export function launchSelectedMode(state: GameState): GameState {
     p2Story: '',
     p1Spoken: false,
     p2Spoken: false,
-    p1Emo: null,
-    p2Emo: null,
-    p1NowEmo: null,
-    p2NowEmo: null,
-    p1Need: '',
-    p2Need: '',
+    p1Emos: [],
+    p2Emos: [],
+    p1NowEmos: [],
+    p2NowEmos: [],
+    p1Hardest: [],
+    p2Hardest: [],
+    p1CustomHardest: '',
+    p2CustomHardest: '',
+    p1Needs: [],
+    p2Needs: [],
+    p1CustomNeed: '',
+    p2CustomNeed: '',
     mirilkaAgreements: [],
     mirilkaCustomAgreement: '',
     feedbackHint: null,
@@ -217,9 +226,6 @@ export function startScenarioAt(state: GameState, idx: number): GameState {
     step1Confirmed: false,
     selectedStep2Chips: [],
     step2Confirmed: false,
-    builtObs: false,
-    builtQuestion: false,
-    chosenAnswerEmo: null,
     chosenNeed: null,
     wrongNeedIdx: null,
     step3Confirmed: false,
@@ -401,25 +407,12 @@ export function evaluatePhraseChips(
     nextState: {
       ...state,
       step2Confirmed: true,
-      builtObs: true,
-      builtQuestion: true,
       feedbackHint:
         'Hienosti huomattu! Rauhalliset sanat ja kysymys auttavat kaveria puhumaan.',
       feedbackTone: 'success',
       shakeTarget: 'none',
       reactionTarget: 'charA',
     },
-  };
-}
-
-export function selectAnswerEmotion(state: GameState, emoId: EmotionId): GameState {
-  if (state.step !== 3 || state.step3Confirmed) return state;
-  return {
-    ...state,
-    chosenAnswerEmo: emoId,
-    feedbackHint: null,
-    feedbackTone: 'none',
-    shakeTarget: 'none',
   };
 }
 
@@ -443,7 +436,6 @@ export function evaluateAnswerNeed(
       newlyUnlocked: !alreadyUnlocked,
       nextState: {
         ...state,
-        chosenAnswerEmo: sc.trueEmotion,
         chosenNeed: needIdx,
         wrongNeedIdx: null,
         step3Confirmed: true,
@@ -473,7 +465,6 @@ export function evaluateAnswerNeed(
 }
 
 export function advanceStoryStep(state: GameState): GameState {
-  const sc = getScenario(state.scenarioIndex);
   if (state.step === 1 && state.step1Confirmed) {
     return {
       ...state,
@@ -488,7 +479,6 @@ export function advanceStoryStep(state: GameState): GameState {
     return {
       ...state,
       step: 3,
-      chosenAnswerEmo: sc.trueEmotion,
       feedbackHint: null,
       feedbackTone: 'none',
       shakeTarget: 'none',
@@ -530,38 +520,114 @@ export function toggleMirilkaSpoken(
   return { ...state, p2Spoken: !state.p2Spoken };
 }
 
-export function pickMirilkaEmotion(
+export function toggleMirilkaEmotion(
   state: GameState,
   player: 1 | 2,
   emoId: EmotionId
 ): GameState {
-  if (player === 1) {
-    return { ...state, p1Emo: emoId };
-  }
-  return { ...state, p2Emo: emoId };
+  const current = player === 1 ? state.p1Emos : state.p2Emos;
+  const exists = current.includes(emoId);
+  const next = exists
+    ? current.filter((id) => id !== emoId)
+    : [...current, emoId];
+  return player === 1 ? { ...state, p1Emos: next } : { ...state, p2Emos: next };
 }
 
-export function pickMirilkaNowEmotion(
+export function toggleMirilkaNowEmotion(
   state: GameState,
   player: 1 | 2,
   emoId: EmotionId
 ): GameState {
-  if (player === 1) {
-    return { ...state, p1NowEmo: emoId };
-  }
-  return { ...state, p2NowEmo: emoId };
+  const current = player === 1 ? state.p1NowEmos : state.p2NowEmos;
+  const exists = current.includes(emoId);
+  const next = exists
+    ? current.filter((id) => id !== emoId)
+    : [...current, emoId];
+  return player === 1
+    ? { ...state, p1NowEmos: next }
+    : { ...state, p2NowEmos: next };
 }
 
-export function setMirilkaNeed(
+export function toggleMirilkaHardest(
+  state: GameState,
+  player: 1 | 2,
+  item: string
+): GameState {
+  const current = player === 1 ? state.p1Hardest : state.p2Hardest;
+  const exists = current.includes(item);
+  const next = exists
+    ? current.filter((x) => x !== item)
+    : [...current, item];
+  return player === 1
+    ? { ...state, p1Hardest: next }
+    : { ...state, p2Hardest: next };
+}
+
+export function setMirilkaCustomHardest(
+  state: GameState,
+  player: 1 | 2,
+  text: string
+): GameState {
+  const safe = text.slice(0, 140);
+  if (player === 1) {
+    return { ...state, p1CustomHardest: safe };
+  }
+  return { ...state, p2CustomHardest: safe };
+}
+
+export function getMirilkaAllHardest(
+  state: GameState,
+  player: 1 | 2
+): string[] {
+  const presets = player === 1 ? state.p1Hardest : state.p2Hardest;
+  const custom = (
+    player === 1 ? state.p1CustomHardest : state.p2CustomHardest
+  ).trim();
+  if (!custom || presets.includes(custom)) {
+    return presets;
+  }
+  return [...presets, custom];
+}
+
+export function toggleMirilkaNeed(
+  state: GameState,
+  player: 1 | 2,
+  need: string
+): GameState {
+  const current = player === 1 ? state.p1Needs : state.p2Needs;
+  const exists = current.includes(need);
+  const next = exists
+    ? current.filter((item) => item !== need)
+    : [...current, need];
+  return player === 1
+    ? { ...state, p1Needs: next }
+    : { ...state, p2Needs: next };
+}
+
+export function setMirilkaCustomNeed(
   state: GameState,
   player: 1 | 2,
   need: string
 ): GameState {
   const safeNeed = need.slice(0, 120);
   if (player === 1) {
-    return { ...state, p1Need: safeNeed };
+    return { ...state, p1CustomNeed: safeNeed };
   }
-  return { ...state, p2Need: safeNeed };
+  return { ...state, p2CustomNeed: safeNeed };
+}
+
+export function getMirilkaAllNeeds(
+  state: GameState,
+  player: 1 | 2
+): string[] {
+  const presets = player === 1 ? state.p1Needs : state.p2Needs;
+  const custom = (
+    player === 1 ? state.p1CustomNeed : state.p2CustomNeed
+  ).trim();
+  if (!custom || presets.includes(custom)) {
+    return presets;
+  }
+  return [...presets, custom];
 }
 
 export function toggleMirilkaAgreement(
@@ -589,10 +655,14 @@ export function canAdvanceMirilka(state: GameState): boolean {
     return p1Done && p2Done;
   }
   if (state.mirilkaStep === 2) {
-    return Boolean(state.p1Emo) && state.p1Need.trim().length > 0;
+    return (
+      state.p1Emos.length > 0 && getMirilkaAllNeeds(state, 1).length > 0
+    );
   }
   if (state.mirilkaStep === 3) {
-    return Boolean(state.p2Emo) && state.p2Need.trim().length > 0;
+    return (
+      state.p2Emos.length > 0 && getMirilkaAllNeeds(state, 2).length > 0
+    );
   }
   if (state.mirilkaStep === 4) {
     return (

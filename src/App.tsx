@@ -28,15 +28,18 @@ import {
   openStoryPickerScreen,
   parseAutostartFlag,
   pickDetectorEmotion,
-  pickMirilkaEmotion,
-  pickMirilkaNowEmotion,
   selectCharacterSlot,
   setMirilkaCustomAgreement,
-  setMirilkaNeed,
+  setMirilkaCustomHardest,
+  setMirilkaCustomNeed,
   setMirilkaStory,
   startScenarioAt,
   startSetupMode,
   toggleMirilkaAgreement,
+  toggleMirilkaEmotion,
+  toggleMirilkaHardest,
+  toggleMirilkaNeed,
+  toggleMirilkaNowEmotion,
   toggleMirilkaSpoken,
   togglePhraseChipSelection,
 } from './game/rules';
@@ -303,18 +306,32 @@ export default function App() {
     setState((prev) => toggleMirilkaSpoken(prev, player));
   };
 
-  const handlePickMirilkaEmotion = (player: 1 | 2, emoId: EmotionId) => {
+  const handleToggleMirilkaEmotion = (player: 1 | 2, emoId: EmotionId) => {
     playTone('tap', state.muted);
-    setState((prev) => pickMirilkaEmotion(prev, player, emoId));
+    setState((prev) => toggleMirilkaEmotion(prev, player, emoId));
   };
 
-  const handlePickMirilkaNowEmotion = (player: 1 | 2, emoId: EmotionId) => {
+  const handleToggleMirilkaNowEmotion = (player: 1 | 2, emoId: EmotionId) => {
     playTone('tap', state.muted);
-    setState((prev) => pickMirilkaNowEmotion(prev, player, emoId));
+    setState((prev) => toggleMirilkaNowEmotion(prev, player, emoId));
   };
 
-  const handleSetMirilkaNeed = (player: 1 | 2, need: string) => {
-    setState((prev) => setMirilkaNeed(prev, player, need));
+  const handleToggleMirilkaHardest = (player: 1 | 2, item: string) => {
+    playTone('tap', state.muted);
+    setState((prev) => toggleMirilkaHardest(prev, player, item));
+  };
+
+  const handleSetMirilkaCustomHardest = (player: 1 | 2, text: string) => {
+    setState((prev) => setMirilkaCustomHardest(prev, player, text));
+  };
+
+  const handleToggleMirilkaNeed = (player: 1 | 2, need: string) => {
+    playTone('tap', state.muted);
+    setState((prev) => toggleMirilkaNeed(prev, player, need));
+  };
+
+  const handleSetMirilkaCustomNeed = (player: 1 | 2, need: string) => {
+    setState((prev) => setMirilkaCustomNeed(prev, player, need));
   };
 
   const handleToggleMirilkaAgreement = (agreement: string) => {
@@ -410,7 +427,6 @@ export default function App() {
 
         {state.screen === 'select_chars' && (
           <SelectCharsView
-            mode={state.mode}
             charAId={state.charAId}
             charBId={state.charBId}
             onSelectChar={handleSelectChar}
@@ -440,9 +456,12 @@ export default function App() {
             onExit={handleGoHome}
             onSetStory={handleSetMirilkaStory}
             onToggleSpoken={handleToggleMirilkaSpoken}
-            onPickEmotion={handlePickMirilkaEmotion}
-            onPickNowEmotion={handlePickMirilkaNowEmotion}
-            onSetNeed={handleSetMirilkaNeed}
+            onToggleEmotion={handleToggleMirilkaEmotion}
+            onToggleNowEmotion={handleToggleMirilkaNowEmotion}
+            onToggleHardest={handleToggleMirilkaHardest}
+            onSetCustomHardest={handleSetMirilkaCustomHardest}
+            onToggleNeed={handleToggleMirilkaNeed}
+            onSetCustomNeed={handleSetMirilkaCustomNeed}
             onToggleAgreement={handleToggleMirilkaAgreement}
             onSetCustomAgreement={handleSetMirilkaCustomAgreement}
             onBackStep={handleBackMirilka}

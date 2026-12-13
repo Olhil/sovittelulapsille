@@ -1,12 +1,11 @@
 import React from 'react';
 import { CHARACTERS } from '../game/data';
 import { getCharacter } from '../game/rules';
-import type { CharacterId, GameMode } from '../game/types';
+import type { CharacterId } from '../game/types';
 import { CharacterAvatar } from './CharacterAvatar';
 import { ArrowLeftIcon, ArrowRightIcon } from './Icons';
 
 interface SelectCharsViewProps {
-  mode: GameMode;
   charAId: CharacterId;
   charBId: CharacterId;
   onSelectChar: (slot: 'A' | 'B', id: CharacterId) => void;

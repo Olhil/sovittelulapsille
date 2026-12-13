@@ -1,6 +1,6 @@
 import type { Emotion } from '../game/types';
 
-export interface SpeakOptions {
+interface SpeakOptions {
   muted?: boolean;
   rate?: number;
   pitch?: number;
@@ -37,7 +37,7 @@ if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
   }
 }
 
-export function isSpeechSupported(): boolean {
+function isSpeechSupported(): boolean {
   return (
     typeof window !== 'undefined' &&
     'speechSynthesis' in window &&

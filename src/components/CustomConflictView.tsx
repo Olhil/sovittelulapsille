@@ -49,8 +49,12 @@ function createEmptyDraft(): CustomConflictDraft {
     whatHappened: '',
     myReaction: '',
     myEmotion: 'harmitus',
+    myEmotions: ['harmitus'],
     otherEmotion: 'unknown',
+    otherEmotions: [],
     myNeed: CONFLICT_NEEDS[0],
+    myNeeds: [CONFLICT_NEEDS[0]],
+    customNeed: '',
     nextStep: CONFLICT_ACTIONS[0],
   };
 }
@@ -67,7 +71,6 @@ export const CustomConflictView: React.FC<CustomConflictViewProps> = ({
 }) => {
   const [step, setStep] = useState<ConflictStep>(1);
   const [draft, setDraft] = useState<CustomConflictDraft>(() => createEmptyDraft());
-  const [customNeedInput, setCustomNeedInput] = useState('');
   const [savedId, setSavedId] = useState<string | null>(null);
   const [speakingTarget, setSpeakingTarget] = useState<string | null>(null);
 
@@ -145,6 +148,13 @@ export const CustomConflictView: React.FC<CustomConflictViewProps> = ({
     const id = `conflict-${Date.now()}`;
     const entry: SavedCustomConflict = {
       ...draft,
+      myEmotion: analysis.myEmotion.id,
+      myEmotions: analysis.myEmotions.map((e) => e.id),
+      otherEmotion: analysis.otherEmotion?.id ?? 'unknown',
+      otherEmotions: analysis.otherEmotions.map((e) => e.id),
+      myNeed: analysis.myNeedsText,
+      myNeeds: draft.myNeeds ?? [],
+      customNeed: draft.customNeed ?? '',
       id,
       createdAt: dateLabel,
     };
@@ -155,19 +165,44 @@ export const CustomConflictView: React.FC<CustomConflictViewProps> = ({
 
   const handleOpenSaved = (item: SavedCustomConflict) => {
     playTone('tap', muted);
+    const restoredEmotions =
+      item.myEmotions && item.myEmotions.length > 0
+        ? item.myEmotions
+        : [item.myEmotion];
+    const restoredOtherEmotions =
+      item.otherEmotions && item.otherEmotions.length > 0
+        ? item.otherEmotions
+        : item.otherEmotion !== 'unknown'
+          ? [item.otherEmotion]
+          : [];
+    const restoredNeeds =
+      item.myNeeds && item.myNeeds.length > 0
+        ? item.myNeeds
+        : item.customNeed?.trim()
+          ? []
+          : CONFLICT_NEEDS.includes(item.myNeed)
+            ? [item.myNeed]
+            : [];
+    const restoredCustomNeed =
+      item.customNeed?.trim() ??
+      (!item.myNeeds?.length && !CONFLICT_NEEDS.includes(item.myNeed)
+        ? item.myNeed
+        : '');
+
     setDraft({
       myName: item.myName,
       otherName: item.otherName,
       whatHappened: item.whatHappened,
       myReaction: item.myReaction,
-      myEmotion: item.myEmotion,
-      otherEmotion: item.otherEmotion,
+      myEmotion: restoredEmotions[0],
+      myEmotions: restoredEmotions,
+      otherEmotion: restoredOtherEmotions[0] ?? 'unknown',
+      otherEmotions: restoredOtherEmotions,
       myNeed: item.myNeed,
+      myNeeds: restoredNeeds,
+      customNeed: restoredCustomNeed,
       nextStep: item.nextStep,
     });
-    setCustomNeedInput(
-      CONFLICT_NEEDS.includes(item.myNeed) ? '' : item.myNeed
-    );
     setSavedId(item.id);
     setStep(4);
   };
@@ -176,12 +211,24 @@ export const CustomConflictView: React.FC<CustomConflictViewProps> = ({
     stopSpeech();
     playTone('tap', muted);
     setDraft(createEmptyDraft());
-    setCustomNeedInput('');
     setSavedId(null);
     setStep(1);
   };
 
+  const selectedMyEmotions =
+    draft.myEmotions && draft.myEmotions.length > 0
+      ? draft.myEmotions
+      : [draft.myEmotion];
+  const selectedOtherEmotions =
+    draft.otherEmotions ??
+    (draft.otherEmotion !== 'unknown' ? [draft.otherEmotion] : []);
+  const selectedMyNeeds = draft.myNeeds ?? [];
+  const customNeedValue = draft.customNeed ?? '';
+
   const canGoFromStep1 = draft.whatHappened.trim().length > 0;
+  const canGoFromStep2 =
+    selectedMyEmotions.length > 0 &&
+    (selectedMyNeeds.length > 0 || customNeedValue.trim().length > 0);
 
   return (
     <section
@@ -342,7 +389,11 @@ export const CustomConflictView: React.FC<CustomConflictViewProps> = ({
               </h2>
               <div className="flex flex-col gap-2.5">
                 {savedConflicts.map((item) => {
-                  const emo = getEmotion(item.myEmotion);
+                  const emoIds =
+                    item.myEmotions && item.myEmotions.length > 0
+                      ? item.myEmotions
+                      : [item.myEmotion];
+                  const emos = emoIds.map((id) => getEmotion(id));
                   return (
                     <div
                       key={item.id}
@@ -354,14 +405,14 @@ export const CustomConflictView: React.FC<CustomConflictViewProps> = ({
                         className="tactile-btn flex flex-1 items-center gap-3 text-left min-h-[44px]"
                       >
                         <span className="text-2xl shrink-0" aria-hidden="true">
-                          {emo.emoji}
+                          {emos[0].emoji}
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="text-base font-bold text-[var(--text-primary)] truncate">
                             {item.whatHappened}
                           </div>
                           <div className="text-sm font-medium text-[var(--text-muted)]">
-                            {emo.label}
+                            {emos.map((e) => e.label).join(', ')}
                             {item.createdAt ? ` · ${item.createdAt}` : ''}
                           </div>
                         </div>
@@ -387,38 +438,47 @@ export const CustomConflictView: React.FC<CustomConflictViewProps> = ({
         </div>
       )}
 
-      {/* STEP 2: My Emotion + Need */}
+      {/* STEP 2: My Emotions + Needs (multi-select) */}
       {step === 2 && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
           <div className="lg:col-span-5 flex flex-col items-center gap-3 rounded-3xl border border-[var(--border-hairline)] bg-gradient-to-b from-[var(--bg-stage-top)] to-[var(--bg-stage-bottom)] p-5 text-center">
             <CharacterAvatar
               character={charA}
-              emotionId={draft.myEmotion}
+              emotionId={
+                selectedMyEmotions[selectedMyEmotions.length - 1] ?? 'harmitus'
+              }
               size={112}
             />
             <div className="font-display text-xl font-extrabold text-[var(--text-primary)]">
-              {analysis.myName}: {analysis.myEmotion.label}
+              {analysis.myName}: {analysis.myEmotionLabels}
             </div>
             <p className="text-sm sm:text-base font-semibold text-[var(--text-muted)]">
-              {analysis.myEmotion.bodyText}
+              {getEmotion(
+                selectedMyEmotions[selectedMyEmotions.length - 1] ?? 'harmitus'
+              ).bodyText}
             </p>
           </div>
 
           <div className="lg:col-span-7 flex flex-col gap-5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
-                Miltä minusta tuntuu?
+            <div className="flex items-start justify-between gap-2">
+              <div className="space-y-0.5">
+                <div className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
+                  Miltä minusta tuntuu?
+                </div>
+                <p className="text-sm font-semibold text-[var(--text-muted)]">
+                  Voit valita yhden tai useamman tunteen.
+                </p>
               </div>
               {renderQuestionSpeakButton(
                 'step2-emo',
-                'Miltä minusta tuntuu? Valitse tunne, joka kuvaa oloasi.',
+                'Miltä minusta tuntuu? Voit valita yhden tai useamman tunteen, jotka kuvaavat oloasi.',
                 'Kuuntele kysymys: Miltä minusta tuntuu'
               )}
             </div>
 
             <div className="grid grid-cols-3 gap-2.5">
               {CONFLICT_EMOTIONS.map((e) => {
-                const active = draft.myEmotion === e.id;
+                const active = selectedMyEmotions.includes(e.id);
                 return (
                   <button
                     key={e.id}
@@ -427,14 +487,34 @@ export const CustomConflictView: React.FC<CustomConflictViewProps> = ({
                     onClick={() => {
                       playTone('tap', muted);
                       setSavedId(null);
-                      setDraft((prev) => ({ ...prev, myEmotion: e.id }));
+                      setDraft((prev) => {
+                        const curr =
+                          prev.myEmotions && prev.myEmotions.length > 0
+                            ? prev.myEmotions
+                            : [prev.myEmotion];
+                        const exists = curr.includes(e.id);
+                        if (exists && curr.length === 1) {
+                          return prev;
+                        }
+                        const next = exists
+                          ? curr.filter((id) => id !== e.id)
+                          : [...curr, e.id];
+                        return {
+                          ...prev,
+                          myEmotion: next[0],
+                          myEmotions: next,
+                        };
+                      });
                     }}
-                    className={`tactile-btn flex min-h-[76px] flex-col items-center justify-center gap-1 rounded-2xl border-2 p-2 ${
+                    className={`tactile-btn relative flex min-h-[76px] flex-col items-center justify-center gap-1 rounded-2xl border-2 p-2 ${
                       active
                         ? 'border-[var(--accent-primary)] bg-[var(--accent-primary-soft)]'
                         : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] hover:border-[var(--accent-primary)]/40'
                     }`}
                   >
+                    {active && (
+                      <CheckCircleIcon className="absolute top-2 right-2 h-4 w-4 text-[var(--accent-primary)]" />
+                    )}
                     <span className="text-2xl sm:text-3xl" aria-hidden="true">
                       {e.emoji}
                     </span>
@@ -447,19 +527,24 @@ export const CustomConflictView: React.FC<CustomConflictViewProps> = ({
             </div>
 
             <div className="space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
-                  Mitä tarvitsen?
+              <div className="flex items-start justify-between gap-2">
+                <div className="space-y-0.5">
+                  <div className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
+                    Mitä tarvitsen?
+                  </div>
+                  <p className="text-sm font-semibold text-[var(--text-muted)]">
+                    Voit valita yhden tai useamman tarpeen.
+                  </p>
                 </div>
                 {renderQuestionSpeakButton(
                   'step2-need',
-                  'Mitä tarvitsen nyt? Valitse vaihtoehto tai kirjoita oma tarve.',
+                  'Mitä tarvitsen nyt? Voit valita yhden tai useamman vaihtoehdon tai kirjoittaa oman tarpeen.',
                   'Kuuntele kysymys: Mitä tarvitsen'
                 )}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {CONFLICT_NEEDS.map((need) => {
-                  const active = !customNeedInput.trim() && draft.myNeed === need;
+                  const active = selectedMyNeeds.includes(need);
                   return (
                     <button
                       key={need}
@@ -467,17 +552,34 @@ export const CustomConflictView: React.FC<CustomConflictViewProps> = ({
                       aria-pressed={active}
                       onClick={() => {
                         playTone('tap', muted);
-                        setCustomNeedInput('');
                         setSavedId(null);
-                        setDraft((prev) => ({ ...prev, myNeed: need }));
+                        setDraft((prev) => {
+                          const curr = prev.myNeeds ?? [];
+                          const exists = curr.includes(need);
+                          const next = exists
+                            ? curr.filter((item) => item !== need)
+                            : [...curr, need];
+                          return {
+                            ...prev,
+                            myNeeds: next,
+                            myNeed: next[0] ?? prev.customNeed?.trim() ?? '',
+                          };
+                        });
                       }}
-                      className={`tactile-btn min-h-[48px] rounded-2xl border-2 px-4 py-2 text-left text-base font-bold ${
+                      className={`tactile-btn flex min-h-[48px] items-center gap-2 rounded-2xl border-2 px-3.5 py-2 text-left text-base font-bold ${
                         active
-                          ? 'border-[var(--accent-primary)] bg-[var(--accent-primary-soft)] text-[var(--accent-primary)]'
+                          ? 'border-[var(--accent-primary)] bg-[var(--accent-primary-soft)] text-[var(--text-primary)]'
                           : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:border-[var(--accent-primary)]/40'
                       }`}
                     >
-                      {need}
+                      <CheckCircleIcon
+                        className={`h-5 w-5 shrink-0 ${
+                          active
+                            ? 'text-[var(--accent-primary)]'
+                            : 'text-[var(--text-muted)]/35'
+                        }`}
+                      />
+                      <span>{need}</span>
                     </button>
                   );
                 })}
@@ -486,14 +588,14 @@ export const CustomConflictView: React.FC<CustomConflictViewProps> = ({
               <input
                 type="text"
                 maxLength={120}
-                value={customNeedInput}
+                value={customNeedValue}
                 onChange={(e) => {
                   const val = e.target.value;
-                  setCustomNeedInput(val);
                   setSavedId(null);
                   setDraft((prev) => ({
                     ...prev,
-                    myNeed: val.trim() ? val : CONFLICT_NEEDS[0],
+                    customNeed: val,
+                    myNeed: val.trim() || prev.myNeeds?.[0] || '',
                   }));
                 }}
                 placeholder="Tai kirjoita oma tarve..."
@@ -512,8 +614,9 @@ export const CustomConflictView: React.FC<CustomConflictViewProps> = ({
               </button>
               <button
                 type="button"
+                disabled={!canGoFromStep2}
                 onClick={() => handleStepChange(3)}
-                className="tactile-btn inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-[var(--accent-primary)] px-6 py-3 text-lg font-bold text-white shadow-[0_5px_0_var(--accent-primary-depth)] hover:bg-[var(--accent-primary-hover)] sm:w-2/3"
+                className="tactile-btn inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-[var(--accent-primary)] px-6 py-3 text-lg font-bold text-white shadow-[0_5px_0_var(--accent-primary-depth)] hover:bg-[var(--accent-primary-hover)] disabled:opacity-45 disabled:pointer-events-none sm:w-2/3"
               >
                 <span>Jatka</span>
                 <ArrowRightIcon className="h-5 w-5" />
@@ -523,17 +626,22 @@ export const CustomConflictView: React.FC<CustomConflictViewProps> = ({
         </div>
       )}
 
-      {/* STEP 3: Other Person's Emotion & Next Peace Step */}
+      {/* STEP 3: Other Person's Emotions & Next Peace Step */}
       {step === 3 && (
         <div className="flex flex-col gap-5">
           <div className="space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
-                Miltä {analysis.otherName} ehkä tuntee?
+            <div className="flex items-start justify-between gap-2">
+              <div className="space-y-0.5">
+                <div className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
+                  Miltä {analysis.otherName} ehkä tuntee?
+                </div>
+                <p className="text-sm font-semibold text-[var(--text-muted)]">
+                  Voit valita yhden tai useamman tunteen – tai «En tiedä».
+                </p>
               </div>
               {renderQuestionSpeakButton(
                 'step3-other',
-                `Miltä ${analysis.otherName} ehkä tuntee? Valitse tunne tai en tiedä.`,
+                `Miltä ${analysis.otherName} ehkä tuntee? Voit valita yhden tai useamman tunteen, tai en tiedä.`,
                 'Kuuntele kysymys toisen tunteesta'
               )}
             </div>
@@ -541,18 +649,25 @@ export const CustomConflictView: React.FC<CustomConflictViewProps> = ({
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
               <button
                 type="button"
-                aria-pressed={draft.otherEmotion === 'unknown'}
+                aria-pressed={selectedOtherEmotions.length === 0}
                 onClick={() => {
                   playTone('tap', muted);
                   setSavedId(null);
-                  setDraft((prev) => ({ ...prev, otherEmotion: 'unknown' }));
+                  setDraft((prev) => ({
+                    ...prev,
+                    otherEmotion: 'unknown',
+                    otherEmotions: [],
+                  }));
                 }}
-                className={`tactile-btn flex min-h-[76px] flex-col items-center justify-center gap-1 rounded-2xl border-2 p-2 ${
-                  draft.otherEmotion === 'unknown'
+                className={`tactile-btn relative flex min-h-[76px] flex-col items-center justify-center gap-1 rounded-2xl border-2 p-2 ${
+                  selectedOtherEmotions.length === 0
                     ? 'border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)]'
                     : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] hover:border-[var(--accent-secondary)]/50'
                 }`}
               >
+                {selectedOtherEmotions.length === 0 && (
+                  <CheckCircleIcon className="absolute top-2 right-2 h-4 w-4 text-[var(--accent-secondary)]" />
+                )}
                 <span className="text-2xl sm:text-3xl" aria-hidden="true">
                   🤷
                 </span>
@@ -562,7 +677,7 @@ export const CustomConflictView: React.FC<CustomConflictViewProps> = ({
               </button>
 
               {CONFLICT_EMOTIONS.map((e) => {
-                const active = draft.otherEmotion === e.id;
+                const active = selectedOtherEmotions.includes(e.id);
                 return (
                   <button
                     key={`other-${e.id}`}
@@ -571,17 +686,32 @@ export const CustomConflictView: React.FC<CustomConflictViewProps> = ({
                     onClick={() => {
                       playTone('tap', muted);
                       setSavedId(null);
-                      setDraft((prev) => ({
-                        ...prev,
-                        otherEmotion: e.id as EmotionId,
-                      }));
+                      setDraft((prev) => {
+                        const curr =
+                          prev.otherEmotions ??
+                          (prev.otherEmotion !== 'unknown'
+                            ? [prev.otherEmotion]
+                            : []);
+                        const exists = curr.includes(e.id);
+                        const next = exists
+                          ? curr.filter((id) => id !== e.id)
+                          : [...curr, e.id as EmotionId];
+                        return {
+                          ...prev,
+                          otherEmotion: next[0] ?? 'unknown',
+                          otherEmotions: next,
+                        };
+                      });
                     }}
-                    className={`tactile-btn flex min-h-[76px] flex-col items-center justify-center gap-1 rounded-2xl border-2 p-2 ${
+                    className={`tactile-btn relative flex min-h-[76px] flex-col items-center justify-center gap-1 rounded-2xl border-2 p-2 ${
                       active
                         ? 'border-[var(--accent-secondary)] bg-[var(--accent-secondary-soft)]'
                         : 'border-[var(--border-hairline)] bg-[var(--bg-subtle)] hover:border-[var(--accent-secondary)]/50'
                     }`}
                   >
+                    {active && (
+                      <CheckCircleIcon className="absolute top-2 right-2 h-4 w-4 text-[var(--accent-secondary)]" />
+                    )}
                     <span className="text-2xl sm:text-3xl" aria-hidden="true">
                       {e.emoji}
                     </span>
@@ -665,8 +795,8 @@ export const CustomConflictView: React.FC<CustomConflictViewProps> = ({
                   emotionId={analysis.myEmotion.id}
                   size={84}
                 />
-                <span className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
-                  {analysis.myName} · {analysis.myEmotion.label}
+                <span className="text-sm sm:text-base font-bold text-[var(--text-primary)] text-center">
+                  {analysis.myName} · {analysis.myEmotionLabels}
                 </span>
               </div>
 
@@ -676,9 +806,8 @@ export const CustomConflictView: React.FC<CustomConflictViewProps> = ({
                   emotionId={analysis.otherEmotion?.id ?? 'pelko'}
                   size={84}
                 />
-                <span className="text-sm sm:text-base font-bold text-[var(--text-primary)]">
-                  {analysis.otherName} ·{' '}
-                  {analysis.otherEmotion ? analysis.otherEmotion.label : '?'}
+                <span className="text-sm sm:text-base font-bold text-[var(--text-primary)] text-center">
+                  {analysis.otherName} · {analysis.otherEmotionLabels ?? '?'}
                 </span>
               </div>
             </div>
@@ -758,10 +887,16 @@ export const CustomConflictView: React.FC<CustomConflictViewProps> = ({
 
             <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-subtle)] p-4 space-y-1.5">
               <div className="text-sm font-bold text-[var(--text-muted)]">
-                2. Oma tunne ja keho
+                2. Omat tunteet ja tarpeet
               </div>
               <p className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
-                {analysis.myEmotion.emoji} {analysis.myEmotion.label}
+                {analysis.myEmotions
+                  .map((e) => `${e.emoji} ${e.label}`)
+                  .join(', ')}
+              </p>
+              <p className="text-sm sm:text-base font-semibold text-[var(--text-muted)]">
+                {analysis.myNeeds.length > 1 ? 'Tarpeet' : 'Tarve'}:{' '}
+                {analysis.myNeedsText}
               </p>
               <p className="text-sm sm:text-base text-[var(--text-primary)]">
                 {analysis.myEmotion.bodyText}

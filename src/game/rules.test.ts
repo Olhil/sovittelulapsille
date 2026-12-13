@@ -9,6 +9,8 @@ import {
   evaluatePhraseChips,
   formatStorySituation,
   getBodyDataState,
+  getMirilkaAllHardest,
+  getMirilkaAllNeeds,
   getStorySceneEmotions,
   goBackMirilka,
   openCustomConflictScreen,
@@ -16,16 +18,19 @@ import {
   openStoryPickerScreen,
   parseAutostartFlag,
   pickDetectorEmotion,
-  pickMirilkaEmotion,
-  pickMirilkaNowEmotion,
   sanitizeStickerIds,
   selectCharacterSlot,
   setMirilkaCustomAgreement,
-  setMirilkaNeed,
+  setMirilkaCustomHardest,
+  setMirilkaCustomNeed,
   setMirilkaStory,
   startScenarioAt,
   startSetupMode,
   toggleMirilkaAgreement,
+  toggleMirilkaEmotion,
+  toggleMirilkaHardest,
+  toggleMirilkaNeed,
+  toggleMirilkaNowEmotion,
   toggleMirilkaSpoken,
   togglePhraseChipSelection,
 } from './rules';
@@ -194,8 +199,6 @@ test('Story Step 2 multiple mode toggles options, validates on check, and advanc
   assert.equal(done.outcome, 'success');
   assert.equal(done.nextState.step, 2);
   assert.equal(done.nextState.step2Confirmed, true);
-  assert.equal(done.nextState.builtObs, true);
-  assert.equal(done.nextState.builtQuestion, true);
   assert.equal(done.nextState.reactionTarget, 'charA');
 
   const step3 = advanceStoryStep(done.nextState);
@@ -270,7 +273,7 @@ test('All 8 scenarios have valid primary/secondary emotions, selkokieli guidance
   assert.equal(sanitizeStickerIds(SCENARIOS.map((s) => s.id)).length, 8);
 });
 
-test('Mirilka 2-player mediation covers all 5 steps with validation and back navigation', () => {
+test('Mirilka 2-player mediation covers all 5 steps with multi-select emotions, needs, and back navigation', () => {
   let state = startSetupMode(createInitialState(), 'mirilka');
   state = { ...state, screen: 'mirilka', mirilkaStep: 1 };
 
@@ -282,17 +285,41 @@ test('Mirilka 2-player mediation covers all 5 steps with validation and back nav
   state = advanceMirilka(state);
   assert.equal(state.mirilkaStep, 2);
 
-  // Step 2 requires Player 1 emotion AND need
-  state = pickMirilkaEmotion(state, 1, 'harmitus');
+  // Step 2 supports multiple emotions, separate hardest-part selection, AND multiple needs (preset + custom)
+  state = toggleMirilkaEmotion(state, 1, 'harmitus');
+  state = toggleMirilkaEmotion(state, 1, 'viha');
+  assert.deepEqual(state.p1Emos, ['harmitus', 'viha']);
   assert.equal(advanceMirilka(state).mirilkaStep, 2);
-  state = setMirilkaNeed(state, 1, 'kuuntelua');
+
+  state = toggleMirilkaHardest(state, 1, 'Minua ei kuunneltu');
+  state = setMirilkaCustomHardest(state, 1, 'Peli keskeytyi');
+  assert.deepEqual(getMirilkaAllHardest(state, 1), [
+    'Minua ei kuunneltu',
+    'Peli keskeytyi',
+  ]);
+
+  state = toggleMirilkaNeed(state, 1, 'kuuntelua');
+  state = toggleMirilkaNeed(state, 1, 'reilun vuoron');
+  state = setMirilkaCustomNeed(state, 1, 'ystävällisiä sanoja');
+  assert.deepEqual(getMirilkaAllNeeds(state, 1), [
+    'kuuntelua',
+    'reilun vuoron',
+    'ystävällisiä sanoja',
+  ]);
+  // Toggling an already-selected emotion removes it cleanly
+  state = toggleMirilkaEmotion(state, 1, 'viha');
+  assert.deepEqual(state.p1Emos, ['harmitus']);
+  state = toggleMirilkaEmotion(state, 1, 'suru');
+  assert.deepEqual(state.p1Emos, ['harmitus', 'suru']);
+
   state = advanceMirilka(state);
   assert.equal(state.mirilkaStep, 3);
 
-  // Step 3 requires Player 2 emotion AND need
-  state = pickMirilkaEmotion(state, 2, 'pelko');
+  // Step 3 requires Player 2 emotion(s) AND need(s)
+  state = toggleMirilkaEmotion(state, 2, 'pelko');
+  state = toggleMirilkaEmotion(state, 2, 'pettymys');
   assert.equal(advanceMirilka(state).mirilkaStep, 3);
-  state = setMirilkaNeed(state, 2, 'reilun vuoron');
+  state = toggleMirilkaNeed(state, 2, 'reilun vuoron');
   state = advanceMirilka(state);
   assert.equal(state.mirilkaStep, 4);
 
@@ -306,29 +333,35 @@ test('Mirilka 2-player mediation covers all 5 steps with validation and back nav
   state = advanceMirilka(state);
   assert.equal(state.mirilkaStep, 5);
 
-  state = pickMirilkaNowEmotion(state, 1, 'ilo');
-  state = pickMirilkaNowEmotion(state, 2, 'rakkaus');
-  assert.equal(state.p1NowEmo, 'ilo');
-  assert.equal(state.p2NowEmo, 'rakkaus');
+  state = toggleMirilkaNowEmotion(state, 1, 'ilo');
+  state = toggleMirilkaNowEmotion(state, 1, 'rakkaus');
+  state = toggleMirilkaNowEmotion(state, 2, 'rakkaus');
+  assert.deepEqual(state.p1NowEmos, ['ilo', 'rakkaus']);
+  assert.deepEqual(state.p2NowEmos, ['rakkaus']);
 
   const spoken = buildMirilkaAgreementSpeechText({
     charAName: 'Kettu Vilkku',
     charBName: 'Karhu Otso',
     p1Story: state.p1Story,
     p2Story: state.p2Story,
-    p1EmoLabel: 'Harmitus',
-    p2EmoLabel: 'Pelko',
-    p1NowEmoLabel: 'Ilo',
-    p2NowEmoLabel: 'Rakkaus',
-    p1Need: state.p1Need,
-    p2Need: state.p2Need,
+    p1EmoLabels: ['Harmitus', 'Suru'],
+    p2EmoLabels: ['Pelko', 'Pettymys'],
+    p1NowEmoLabels: ['Ilo', 'Rakkaus'],
+    p2NowEmoLabels: ['Rakkaus'],
+    p1Hardest: getMirilkaAllHardest(state, 1),
+    p2Hardest: getMirilkaAllHardest(state, 2),
+    p1Needs: getMirilkaAllNeeds(state, 1),
+    p2Needs: getMirilkaAllNeeds(state, 2),
     agreements: state.mirilkaAgreements,
     customAgreement: state.mirilkaCustomAgreement,
   });
   assert.ok(spoken.includes('Sovintosopimus'));
+  assert.ok(spoken.includes('Harmitus ja Suru'));
+  assert.ok(spoken.includes('Vaikeinta oli: Minua ei kuunneltu ja Peli keskeytyi.'));
+  assert.ok(spoken.includes('kuuntelua, reilun vuoron ja ystävällisiä sanoja'));
   assert.ok(spoken.includes('Vuorottelemme reilusti.'));
   assert.ok(spoken.includes('Leikitään yhdessä välitunnilla.'));
-  assert.ok(spoken.includes('Nyt Kettu Vilkku tuntee: Ilo.'));
+  assert.ok(spoken.includes('Nyt Kettu Vilkku tuntee: Ilo ja Rakkaus.'));
   assert.ok(spoken.includes('Nyt Karhu Otso tuntee: Rakkaus.'));
 });
 
@@ -411,6 +444,28 @@ test('analyzeCustomConflict builds selkokieli breakdown, I-message, and sanitize
   assert.equal(unknownOther.otherEmotion, null);
   assert.ok(unknownOther.otherPerspectiveText.includes('Miltä sinusta tuntuu?'));
 
+  const multi = analyzeCustomConflict({
+    myName: 'Leo',
+    otherName: 'Milo',
+    whatHappened: 'Milo otti palloni ilman lupaa.',
+    myReaction: 'Huusin hänelle.',
+    myEmotion: 'viha',
+    myEmotions: ['viha', 'suru'],
+    otherEmotion: 'pelko',
+    otherEmotions: ['pelko', 'hapea'],
+    myNeed: 'kuuntelua',
+    myNeeds: ['kuuntelua', 'reilun vuoron'],
+    customNeed: 'yhteiset säännöt',
+    nextStep: 'Ehdotan, että vuorottelemme.',
+  });
+  assert.equal(multi.myEmotions.length, 2);
+  assert.equal(multi.myEmotionLabels, 'Viha ja Suru');
+  assert.equal(multi.otherEmotionLabels, 'Pelko ja Häpeä');
+  assert.ok(multi.iMessage.includes('Minusta tuntuu vihaiselta ja surulliselta'));
+  assert.ok(
+    multi.iMessage.includes('kuuntelua, reilun vuoron ja yhteiset säännöt')
+  );
+
   const sanitized = sanitizeSavedConflicts([
     {
       id: 'c1',
@@ -428,4 +483,6 @@ test('analyzeCustomConflict builds selkokieli breakdown, I-message, and sanitize
   ]);
   assert.equal(sanitized.length, 1);
   assert.equal(sanitized[0].otherEmotion, 'unknown');
+  assert.deepEqual(sanitized[0].myEmotions, ['harmitus']);
+  assert.deepEqual(sanitized[0].myNeeds, ['kuuntelua']);
 });
